@@ -47,7 +47,7 @@ export const router = createRouter({
                             path: 'products/:slug',
                             name: 'product',
                             component: () => import('@/pages/products/ProductPage.vue'),
-                            props: true,
+                            props: (r) => ({ slug: String(r.params.slug) }),
                         },
                         {
                             path: 'makers',
@@ -58,7 +58,7 @@ export const router = createRouter({
                             path: 'makers/:slug',
                             name: 'maker',
                             component: () => import('@/pages/makers/MakerPage.vue'),
-                            props: true,
+                            props: (r) => ({ slug: String(r.params.slug) }),
                         },
                         {
                             path: 'courses',
@@ -69,13 +69,13 @@ export const router = createRouter({
                             path: 'courses/:slug',
                             name: 'course',
                             component: () => import('@/pages/courses/CoursePage.vue'),
-                            props: true,
+                            props: (r) => ({ slug: String(r.params.slug) }),
                         },
                         {
                             path: 'courses/:slug/learn/:lesson',
                             name: 'course-lesson',
                             component: () => import('@/pages/courses/LessonPage.vue'),
-                            props: true,
+                            props: (r) => ({ slug: String(r.params.slug), lesson: String(r.params.lesson) }),
                         },
                         {
                             path: 'workshops',
@@ -86,7 +86,18 @@ export const router = createRouter({
                             path: 'workshops/:slug',
                             name: 'workshop',
                             component: () => import('@/pages/workshops/WorkshopPage.vue'),
-                            props: true,
+                            props: (r) => ({ slug: String(r.params.slug) }),
+                        },
+                        {
+                            path: 'community',
+                            name: 'community',
+                            component: () => import('@/pages/community/CommunityPage.vue'),
+                        },
+                        {
+                            path: 'community/posts/:uuid',
+                            name: 'community-post',
+                            component: () => import('@/pages/community/PostPage.vue'),
+                            props: (r) => ({ uuid: String(r.params.uuid) }),
                         },
                         {
                             path: 'cart',
@@ -140,7 +151,7 @@ export const router = createRouter({
                             path: 'products/:uuid',
                             name: 'studio-product',
                             component: () => import('@/pages/studio/ProductEditorPage.vue'),
-                            props: true,
+                            props: (r) => ({ uuid: String(r.params.uuid) }),
                             meta: { requiresAuth: true },
                         },
                         {
@@ -165,7 +176,7 @@ export const router = createRouter({
                             path: 'orders/:number',
                             name: 'account-order',
                             component: () => import('@/pages/account/OrderPage.vue'),
-                            props: true,
+                            props: (r) => ({ number: String(r.params.number) }),
                             meta: { requiresAuth: true },
                         },
                         {
@@ -220,7 +231,7 @@ export const router = createRouter({
                             path: 'courses/:uuid',
                             name: 'studio-course',
                             component: () => import('@/pages/studio/CourseEditorPage.vue'),
-                            props: true,
+                            props: (r) => ({ uuid: String(r.params.uuid) }),
                             meta: { requiresAuth: true },
                         },
                         {
@@ -251,7 +262,7 @@ export const router = createRouter({
                             path: 'workshops/:uuid',
                             name: 'studio-workshop',
                             component: () => import('@/pages/studio/WorkshopEditorPage.vue'),
-                            props: true,
+                            props: (r) => ({ uuid: String(r.params.uuid) }),
                             meta: { requiresAuth: true },
                         },
                         {
@@ -261,10 +272,46 @@ export const router = createRouter({
                             meta: { requiresAuth: true, requiresAdmin: true },
                         },
                         {
+                            path: 'notifications',
+                            name: 'account-notifications',
+                            component: () => import('@/pages/account/NotificationsPage.vue'),
+                            meta: { requiresAuth: true },
+                        },
+                        {
+                            path: 'following',
+                            name: 'account-following',
+                            component: () => import('@/pages/account/FollowingPage.vue'),
+                            meta: { requiresAuth: true },
+                        },
+                        {
+                            path: 'reviews',
+                            name: 'studio-reviews',
+                            component: () => import('@/pages/studio/MyReviewsPage.vue'),
+                            meta: { requiresAuth: true },
+                        },
+                        {
+                            path: 'community',
+                            name: 'studio-community',
+                            component: () => import('@/pages/studio/MyPostsPage.vue'),
+                            meta: { requiresAuth: true },
+                        },
+                        {
+                            path: 'admin/reviews',
+                            name: 'admin-reviews',
+                            component: () => import('@/pages/admin/AdminReviewsPage.vue'),
+                            meta: { requiresAuth: true, requiresAdmin: true },
+                        },
+                        {
+                            path: 'admin/community',
+                            name: 'admin-community',
+                            component: () => import('@/pages/admin/AdminCommunityPage.vue'),
+                            meta: { requiresAuth: true, requiresAdmin: true },
+                        },
+                        {
                             path: 'soon/:section',
                             name: 'account-soon',
                             component: () => import('@/pages/account/ComingSoonPage.vue'),
-                            props: true,
+                            props: (r) => ({ section: String(r.params.section) }),
                             meta: { requiresAuth: true },
                         },
                     ],
@@ -277,7 +324,7 @@ export const router = createRouter({
                     path: 'certificates/:number',
                     name: 'certificate',
                     component: () => import('@/pages/courses/CertificatePage.vue'),
-                    props: true,
+                    props: (r) => ({ number: String(r.params.number) }),
                 },
                 {
                     path: 'login',

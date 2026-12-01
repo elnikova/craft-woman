@@ -2,6 +2,7 @@
 
 namespace Modules\Marketplace\Application\Services;
 
+use App\Support\ImageSanitizer;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -26,7 +27,7 @@ final class ProductMediaService
     {
         $this->assertEditable($product);
 
-        $path = $file->store("products/{$product->uuid}", self::IMAGE_DISK);
+        $path = ImageSanitizer::store($file, "products/{$product->uuid}", self::IMAGE_DISK);
 
         return $product->images()->create([
             'storage_path' => $path,

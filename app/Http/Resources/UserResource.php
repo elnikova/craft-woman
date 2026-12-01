@@ -26,7 +26,6 @@ class UserResource extends JsonResource
             'email_verified' => $this->email_verified_at !== null,
             'gender' => $this->gender,
             'maker_status' => $this->makerProfile?->status->value,
-            'subscription_uuid' => $this->subscription_uuid,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];
