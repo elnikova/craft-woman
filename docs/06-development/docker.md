@@ -19,6 +19,9 @@ In the window that opens, choose **All-users installation** and **WSL 2**. Leave
 | `web` | nginx 1.27 | **8080** | serves `public/`, sends PHP to `app`, `/storage` straight from `storage/app/public` |
 | `app` | `docker/php/Dockerfile`: PHP 8.3-FPM + pdo_pgsql, intl, gd, zip, bcmath, opcache, Composer | — | Laravel |
 | `db` | postgres 17 (builtin `C.UTF-8` locale, so `ILIKE` folds Cyrillic) | **5433** | databases `craft_woman` and `craft_woman_test` (`docker/postgres/init.sql`) |
+| `scheduler` | same image as `app` | — | `php artisan schedule:work`: `orders:expire-unpaid` and `orders:remind-unpaid` every 5 minutes, `workshops:send-reminders` every 15 |
+| `queue` | same image as `app` | — | `php artisan queue:work`: sends notification e-mails |
+| `mailpit` | axllent/mailpit | **8025** | catches every e-mail the app sends; open http://localhost:8025 to read them |
 | `vite` | node 22 | **5173** | `npm run dev`; polls for changes, because file events from Windows don't reach containers |
 
 | Volume | Holds | Removed by |

@@ -11,10 +11,13 @@ Laravel 12, PHP 8.2+, PostgreSQL, Sanctum session auth for the SPA, Pest for tes
 | Education | courses, modules, lessons, materials, enrollments, progress, certificates | `EducationServiceProvider` |
 | Workshops | workshops, sessions, bookings | `WorkshopsServiceProvider` |
 | Orders | carts, checkout, orders, order groups (one per maker), items, deliveries, maker sales | `OrdersServiceProvider` |
+| Reviews | reviews, maker replies, rating calculation | `ReviewsServiceProvider` |
+| Community | posts, post images, likes, comments, following | `CommunityServiceProvider` |
+| Notifications | account notifications (`notifications` table), e-mails, notification preferences | `NotificationsServiceProvider` |
 
-Providers are registered in `bootstrap/providers.php` in this order: Identity, Marketplace, Education, Workshops, Orders. Each provider loads its own migrations and routes (prefix `/api/v1`).
+Providers are registered in `bootstrap/providers.php` in this order: Identity, Marketplace, Education, Workshops, Orders, Reviews, Community, Notifications. Each provider loads its own migrations and routes (prefix `/api/v1`). Notifications comes last: it only listens to the others.
 
-Payments, Reviews, Community and Notifications from [module-architecture.md](../02-architecture/module-architecture.md) don't exist yet.
+Payments from [module-architecture.md](../02-architecture/module-architecture.md) doesn't exist yet.
 
 ### Layout of a module
 
@@ -82,14 +85,26 @@ A module may use another module's `Application\Contracts` and events. It must no
 | `MakerDirectory` → `MakerSummary` | Identity | all | maker lookups, approval state, delivery and payment settings |
 | `ProductCatalog` → `PurchasableLine` | Marketplace | Orders | product prices, stock, digital files |
 | `CourseCatalog` → `CourseLine` | Education | Orders | course price and whether it can be bought |
-| `WorkshopCatalog` → `WorkshopLine` | Workshops | Orders | seats left, hold and release seats |
+| `WorkshopCatalog` → `WorkshopLine` | Workshops | Orders, Reviews | seats left, hold and release seats; `hasAttended()` |
+| `CourseCatalog::isEnrolled()` | Education | Reviews | review eligibility |
+| `PurchaseHistory` | Orders | Reviews | `hasReceivedProduct()`: a delivered or completed order line |
+| `ReviewTargets` → `ReviewTarget` | Reviews (implemented with the catalogs above) | Reviews | name, slug and maker of a product, course or workshop |
 
 Orders wraps the three catalogs in `Orders\Application\Purchasables\PurchasableCatalog`, so cart and checkout treat products, courses and workshop seats the same way (`Purchasable`).
 
 | Event | Raised by | Listeners |
 |---|---|---|
-| `Orders\Application\Events\OrderPaid` (after commit) | `OrderService::markPaid` — online payment (today: the test payment) | `Education\GrantCourseAccess`, `Workshops\ConfirmWorkshopBookings` |
+| `Orders\Application\Events\OrderPaid` (after commit) | `OrderService::markPaid` — online payment (today: the test payment) | `Education\GrantCourseAccess`, `Workshops\ConfirmWorkshopBookings`, Notifications |
+| `OrderPlaced`, `OrderGroupShipped`, `OrderGroupDelivered`, `OrderGroupCancelled`, `OrderExpired`, `PaymentDueSoon` | Orders | Notifications |
+| `WorkshopCancelled`, `WorkshopRescheduled`, `WorkshopStartsSoon` | Workshops | Notifications |
+| `ReviewPosted`, `ReviewReplied` | Reviews | Notifications |
+| `MakerFollowed`, `PostCommented`, `PostPublished` | Community | Notifications |
+| `App\Events\ContentModerated` (shared kernel) | Identity, Marketplace, Education, Workshops on approve / reject / suspend | Notifications |
+| `App\Events\RatingChanged` (shared kernel) | Reviews, inside the review transaction | `StoreProductRating`, `StoreCourseRating`, `StoreWorkshopRating`, `StoreMakerRating`: each module keeps `rating_avg` / `rating_count` on its own table |
 
+The two shared-kernel events live in `app/Events` because several modules raise or store them; putting them in Reviews would make Marketplace, Education, Workshops and Identity depend on Reviews, which already depends on them.
+
+`Notifications\Application\Listeners\SendNotifications` is the only place that decides who is told what. All messages use one class, `PlatformNotification`: the account copy is written at once (`database` channel on the `sync` connection), the e-mail goes through the queue. Texts live in `lang/{uk,en}/notifications.php` (e-mail) and `resources/js/i18n` (`notifications.types.*`), both filled from the same `params`; dates are ISO strings in keys ending with `_at` and are shown in the message's `timezone` (workshops) or Europe/Kyiv. Transactional types are mandatory; optional ones (`NotificationType::optional()`) follow `notification_preferences`.
 Courses and workshop seats can't be paid on delivery (`PaymentPolicy`), so the cash-on-delivery path doesn't need this event yet.
 
 Workshop seats are **reserved synchronously** through `WorkshopCatalog::reserve()` inside the checkout transaction, and released through `release()` when a group is cancelled. An event would come too late to stop overbooking.
@@ -102,12 +117,38 @@ These cross the rule above. Clean them up when the module is next touched:
 - Education and Workshops attach categories through Marketplace's `Category` model (polymorphic `categorizables`).
 - Factories use other modules' factories (test-only).
 
+## Scheduled commands
+
+Modules register their schedule in their service provider (`callAfterResolving(Schedule::class, …)`). A scheduler must be running: the `scheduler` container in Docker, or `php artisan schedule:work` without Docker.
+
+| Command | When | What |
+|---|---|---|
+| `orders:expire-unpaid` | every 5 minutes | cancels online orders past `payment_due_at`, returns stock and workshop seats |
+| `orders:remind-unpaid` | every 5 minutes | one reminder per order when `orders.payment_reminder_hours` (3) are left |
+| `workshops:send-reminders` | every 15 minutes | one reminder per session starting within 24 hours, to confirmed participants |
+
+Notification e-mails also need a queue worker: the `queue` container in Docker, or `php artisan queue:work` without Docker.
+
 ## Files
 
 | Disk | What | Access |
 |---|---|---|
-| `public` | product images, course and workshop covers | public URL via `storage:link` |
+| `public` | product images, course and workshop covers, post photos | public URL via `storage:link` |
 | `local` | paid product files, course lesson files | streamed by controllers after an entitlement check |
+
+Photos (product images, course and workshop covers, post photos) go through `App\Support\ImageSanitizer::store()` instead of `$file->store()`: GD re-encodes them, which drops EXIF and other metadata (a phone photo can carry the GPS position of the maker's home), turns them upright from the EXIF orientation, and caps the longest side at 2000 px. Downloadable files are stored untouched. GD and `exif` are in the Docker image; without `exif` the orientation step is skipped.
+
+## Rate limits
+
+Named limiters in `AppServiceProvider`, used as `throttle:<name>`. Over the limit the API answers 429 with a translated message and `Retry-After`.
+
+| Limiter | Limit | Routes |
+|---|---|---|
+| `login` | 5 a minute per e-mail and address, 20 a minute per address | `POST /login` |
+| `register` | 10 an hour per address | `POST /register` |
+| `social` | 20 a minute per user | comments, posts and post photos, follows, reviews, review replies |
+| `reactions` | 60 a minute per user | likes |
+| `throttle:60,1` | 60 a minute | favorites (products, courses, workshops) |
 
 ## Testing
 

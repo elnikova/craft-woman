@@ -7,6 +7,49 @@ Add an entry whenever a pull request settles an open question or departs from a 
 
 ---
 
+## 2026-12-01 — Audit fixes
+
+| Question | Decision |
+|---|---|
+| Brute force on sign-in | `throttle:login`: 5 tries a minute per e-mail and address, 20 per address; registration 10 an hour per address |
+| Spam in the community | `throttle:social` (20 a minute per user) on posts, comments, reviews and follows; `throttle:reactions` (60) on likes |
+| Photo metadata | Every uploaded photo is re-encoded with GD (EXIF dropped, orientation applied, longest side ≤ 2000 px). No image library added. Separate thumbnails are not made yet |
+| Template leftovers | Removed the `subscriptions` table, `users.subscription_uuid`, the `Subscription` model, factory, seeder, controller, requests and resource, and the unused `app/Policies`. Subscriptions are out of scope (PRD §23). The users migration was edited in place, so a fresh database is needed |
+| Route props | Routes pass only the params a page declares, not the `locale` segment |
+
+## 2026-11-30 — Favorites for courses and workshops; price filter
+
+| Question | Decision |
+|---|---|
+| Where are saved courses and workshops stored? | In their own modules: `course_favorites` (Education), `workshop_favorites` (Workshops), like Marketplace's `favorites` for products. No cross-module table |
+| What can be saved | Published listings of approved makers. Records stay when a listing is unpublished or the maker suspended, and the item comes back to the list when it returns. Saved workshops that already took place stay in the list |
+| How does a price filter work with three currencies? | **One currency per range**: `currency` + `price_min` / `price_max` in whole units, inclusive. Prices aren't converted, so other currencies are hidden while a range is set. The default currency in the UI is the one most matching listings use; placeholders show the real min and max (`meta.price_ranges`) |
+| Which price is compared | The base price, the same one the catalog sorts by. Variant prices are not considered |
+
+## 2026-11-30 — Notifications, reviews and community (decisions 56.5, 56.6, 56.8, 56.9)
+
+| Question | Decision |
+|---|---|
+| 56.9 Which notifications are mandatory? | **Transactional ones**: orders (placed, paid, payment reminder, expired, shipped, delivered, cancelled by the maker), sales (new, cancelled by the customer), workshops (rescheduled, reminder a day before, cancelled), moderation results. They always arrive in the account and by e-mail. **Optional**: new review, reply to my review, new follower, comment on my post, new post from a maker I follow; switched off per channel in Settings (`notification_preferences` stores only choices that differ from the default). New-follower and new-post e-mails are off by default |
+| Channels | Account (`notifications` table, written at once) and e-mail (queued). One `PlatformNotification` class; texts by type in `lang/*/notifications.php` and the SPA messages |
+| 56.5 Review multiplicity | **One review per customer per target** (product, course, workshop). Posting again edits it (`edited_at`); a later purchase doesn't add a second one. The author may delete it. The maker may answer once and edit or delete the answer |
+| Who may review | Product: a delivered (physical) or completed (digital) order line. Course: an enrollment. Workshop: a confirmed seat once the first session has started. Makers can't review their own listings |
+| 56.6 Maker rating | **Plain average of all published reviews** of the maker's products, courses and workshops, every review weighing the same; rounded half up to one decimal. Recalculated from the `reviews` table on every change and stored as `rating_avg` / `rating_count` on products, courses, workshops and maker profiles (shared-kernel `RatingChanged`). Hidden reviews don't count |
+| Moderation | Administrators hide reviews, posts and comments with a reason (5+ characters) the author sees, and can restore them. Posts are published at once, without review |
+| 56.8 Existing followers when following is turned off | **They stay**: no new followers, existing ones keep getting posts and can unfollow |
+| Community posts | Approved makers only; text up to 5000 characters, up to 6 photos, an optional link and one of the maker's own products. Likes and follows are idempotent; counters are recounted from rows |
+
+## 2026-11-26 — Unpaid orders expire after 24 hours
+
+| Question | Decision |
+|---|---|
+| How long may an online order stay unpaid? | **24 hours** (`ORDER_PAYMENT_TIMEOUT_HOURS`, config `orders.payment_timeout_hours`) |
+| When is the deadline set? | At checkout, stored in `orders.payment_due_at`. Changing the setting later doesn't move existing deadlines |
+| What happens after it? | `orders:expire-unpaid` (every 5 minutes) cancels the order, returns stock, releases workshop seats and sets `expired_at`. Group reason: «Не оплачено протягом 24 годин» |
+| Paying too late | Refused with 409 (`order.payment_expired`); the order is cancelled on the spot if the job hasn't run yet |
+| Cash on delivery | Never expires (no online payment involved) |
+| How is the buyer warned? | Checkout states the window. The order page shows the deadline and time left; with 3 hours or less (`orders.payment_reminder_hours`) it turns red. The orders list and the account overview list unpaid orders with their deadlines. Expired orders explain what happened. A payment reminder e-mail goes out when 3 hours are left (since 2026-11-30) |
+
 ## 2026-11-25 — PostgreSQL for development and tests
 
 | Decision | Why |
@@ -88,9 +131,4 @@ Returning something for changes, suspending a maker or taking a listing off sale
 
 | # | Question | Where |
 |---|---|---|
-| 56.5 | Review multiplicity | domain-rules §56.5 — decide before the Reviews module |
-| 56.6 | Maker rating formula | domain-rules §56.6 |
-| 56.8 | Existing followers when following is disabled | domain-rules §56.8 |
-| 56.9 | Which notifications are mandatory | domain-rules §56.9 — decide before e-mails |
-| — | Expiry of unpaid orders (they hold stock and seats forever) | roadmap |
 | — | Refund model (product, course, workshop) | comes with Stripe |

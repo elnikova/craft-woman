@@ -13,27 +13,32 @@ See [getting-started.md](getting-started.md). The `vite` container runs `npm run
 resources/js/
 ├── app.ts                  entry point: Vue + Pinia + Router
 ├── api/                    http.ts (axios, XSRF, toApiError), auth, account, makers, products, taxonomy,
-│                           orders (cart, checkout, orders, sales), favorites, courses, workshops
-├── stores/                 auth, cart, favorites (Pinia, setup syntax)
+│                           orders (cart, checkout, orders, sales), favorites, courses, workshops,
+│                           notifications, reviews, community
+├── stores/                 auth, cart, favorites (products, courses, workshops), notifications (bell counter, polls every minute) (Pinia, setup syntax)
 ├── router/index.ts         routes + guard (guestOnly / requiresAuth / requiresAdmin / ownHeader)
 ├── config/accountNav.ts    account menu by role
 ├── i18n/                   index.ts (setup, labelMap, localePath), uk.json, en.json
-├── types/                  mirrors of the API resources (user, maker, product, taxonomy, order, course, workshop)
+├── types/                  mirrors of the API resources (user, maker, product, taxonomy, order, course, workshop, notification, review, community)
 ├── utils/                  format (prices, minor units, plurals), makerStatus, productStatus, orderStatus,
-│                           course (access label), workshop (time zones, session labels, .ics)
-├── mocks/home.ts           sample community posts and craft list for the home page
+│                           course (access label), workshop (time zones, session labels, .ics),
+│                           notification (texts from type + params, links, "5 хв тому")
 ├── layouts/                DefaultLayout (public site), AccountLayout (/account, sidebar)
 ├── components/
 │   ├── layout/             AppHeader, AppFooter, AppLogo, LocaleSwitcher
 │   ├── ornament/           OrnamentBand, StarOrnament, StitchLine
 │   ├── ui/                 BaseButton, BaseInput, BaseTextarea, AppIcon, ContentLanguage
-│   ├── home/               SectionHeader, PostCard
+│   ├── home/               SectionHeader
+│   ├── notifications/      NotificationBell, NotificationPreferences
+│   ├── reviews/            ReviewsSection, RatingStars, RatingBadge, StarInput
+│   ├── community/          PostCard, PostComments, PostEditor, FollowButton
+│   ├── catalog/            PriceFilter (one-currency price range; URL helpers in utils/priceFilter)
 │   ├── makers/             MakerAvatar, MakerProfileCard, MakerStatusBadge
-│   ├── products/           ProductCard, ProductCover, ProductStatusBadge, FavoriteButton
+│   ├── products/           ProductCard, ProductCover, ProductStatusBadge, FavoriteButton (`kind`: product, course, workshop)
 │   ├── courses/            CourseCard
 │   ├── workshops/          WorkshopRow, WorkshopStatusBadge
 │   └── orders/             StatusPill
-└── pages/                  home, auth, makers, products, courses, workshops, cart, account, studio, admin
+└── pages/                  home, auth, makers, products, courses, workshops, community, cart, account, studio, admin
 
 resources/images/patterns/   grain, linen, knit, weave, stitch (dark/light) — processed by Vite from app.css
 public/images/ornaments/     4 rushnyk bands, the star (logo and decoration) — served as is, for <img>
@@ -81,7 +86,7 @@ Utilities: `font-flair`, `tx-linen`, `tx-weave`, `tx-knit`, `ph-knit`, `ph-weave
 - Maker content: the API returns `content_locale`. When it differs from the interface language, pages mark the text with `lang` and show a short note.
 - Editing translations: `components/ui/ContentLanguage.vue` picks the source language. The product editor and the studio profile have an optional block for the other language, and admin categories take names in both languages.
 - Edit endpoints (`me.*`, `admin.*`) return the source text plus `translations`; public endpoints return the reader's language, even to the owner.
-- Not translated: the sample home blocks in `mocks/home.ts`.
+- Notification texts: `notifications.types.<type>.text` (plus `extra_<param>` lines) in the SPA and `lang/*/notifications.php` for e-mails. Add a new type in both and in `NotificationType`.
 - Adding a message: add the key to **both** `uk.json` and `en.json`, then run `npm run i18n:check`. It reports keys that exist in one file only and literal keys used in code that don't exist. Keys built at runtime (`` t(`status.${s}`) ``) aren't checked.
 
 ## Account area
@@ -124,7 +129,7 @@ Every menu item now leads to a real page. The `/account/soon/:section` placehold
 
 ## Favorites
 
-- Heart on product cards and the product page (`components/products/FavoriteButton.vue`). Guests are sent to login and brought back to the same page.
+- Heart on product and course cards, workshop rows and the three detail pages (`components/products/FavoriteButton.vue`, `kind` prop). Guests are sent to login and brought back to the same page. The favorites page has a tab per kind (`?tab=course`).
 - `stores/favorites.ts` keeps favorite UUIDs (`GET /me/favorites/ids`) and flips the heart at once; it rolls back if the server returns an error.
 - `/account/favorites` shows products that are on sale. If a maker takes a product off sale, the record stays and the product reappears when it is republished.
 - API: `GET /me/favorites`, `GET /me/favorites/ids`, `PUT|DELETE /me/favorites/{product}` (60 changes per minute).

@@ -67,7 +67,7 @@ Run `php artisan route:list --path=api` for the live list. This document groups 
 |---|---|---|---|
 | GET | `/categories` | — | category tree |
 | GET | `/tags` | — | tags |
-| GET | `/products` | — | `?q=&category=&maker=&type=physical\|digital&sort=newest\|price_asc\|price_desc` |
+| GET | `/products` | — | `?q=&category=&maker=&type=physical\|digital&sort=newest\|price_asc\|price_desc\|rating` + price filter |
 | GET | `/products/{slug}` | — | product page |
 | GET | `/me/products` | maker | own products (`?status=`) |
 | POST | `/me/products` | maker | create a draft |
@@ -87,6 +87,13 @@ Run `php artisan route:list --path=api` for the live list. This document groups 
 | GET | `/me/favorites` | user | saved products |
 | GET | `/me/favorites/ids` | user | UUIDs only, to mark hearts |
 | PUT · DELETE | `/me/favorites/{product}` | user | add / remove |
+| GET | `/me/favorites/courses` · `/me/favorites/workshops` | user | saved courses / workshops (published, maker approved), newest saved first |
+| GET | `/me/favorites/courses/ids` · `/me/favorites/workshops/ids` | user | UUIDs only |
+| PUT · DELETE | `/me/favorites/courses/{course}` · `/me/favorites/workshops/{workshop}` | user | add (idempotent, 404 for drafts) / remove |
+
+### Price filter
+
+`/products`, `/courses` and `/workshops` accept `currency=EUR|USD|UAH&price_min=&price_max=` (whole units, decimals allowed, both bounds inclusive). Prices aren't converted, so `currency` is required with a bound and keeps only listings in that currency. Every catalog response carries `meta.price_ranges`: `[{currency, count, min_amount_minor, max_amount_minor}]` for the listings matching the other filters, most common currency first. The SPA uses them for the default currency and the placeholders. The base price is compared (the one the catalog sorts by), not variant prices. Shared code: `App\Support\PriceFilter`.
 
 ## Cart and checkout
 
@@ -96,7 +103,7 @@ Run `php artisan route:list --path=api` for the live list. This document groups 
 | POST | `/cart/items` | — | add one of: `{product_uuid, variant_uuid?, quantity}` · `{course_uuid}` · `{workshop_uuid, quantity}` (quantity = seats) |
 | PATCH · DELETE | `/cart/items/{item}` | — | change quantity / remove |
 | POST | `/cart/claim` | user | merge the guest cart after login |
-| POST | `/checkout/quote` | user | groups, delivery fees, totals, which payment methods are available and why not |
+| POST | `/checkout/quote` | user | groups, delivery fees, totals, which payment methods are available and why not, `payment_timeout_hours` |
 | POST | `/checkout` | user | place the order: `payment_method`, `delivery` (only when something ships), `expected_total_minor` (409 if prices changed) |
 
 ## Orders and sales
@@ -104,9 +111,9 @@ Run `php artisan route:list --path=api` for the live list. This document groups 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
 | GET | `/me/orders` | user | own orders |
-| GET | `/me/orders/{number}` | user | order with groups, items, deliveries, download links |
+| GET | `/me/orders/{number}` | user | order with groups, items, deliveries, download links; `payment_due_at` (unpaid online orders are cancelled then) and `expired_at` |
 | POST | `/me/orders/{number}/cancel` | user | cancel while unpaid (online) or not shipped (COD) — releases stock and workshop seats |
-| POST | `/me/orders/{number}/test-payment` | user | **local/testing only**: mark as paid |
+| POST | `/me/orders/{number}/test-payment` | user | **local/testing only**: mark as paid; 409 after `payment_due_at` (the order is cancelled) |
 | GET | `/me/orders/{number}/items/{item}/files/{file}` | user | download a paid digital file |
 | GET | `/me/sales` | maker | own order groups |
 | POST | `/me/sales/{group}/ship` · `deliver` · `cancel` | owner | fulfilment (`tracking_number`, cancel `reason`) |
@@ -116,7 +123,7 @@ Run `php artisan route:list --path=api` for the live list. This document groups 
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
-| GET | `/courses` | — | published courses (`?q=`) |
+| GET | `/courses` | — | published courses (`?q=&category=&maker=&sort=` + price filter) |
 | GET | `/courses/{slug}` | — | course with outline; `enrollment` for students |
 | GET | `/courses/{slug}/lessons/{lesson}` | preview lessons: anyone; others: student, owner, admin | lesson with materials, previous / next |
 | GET | `/courses/{slug}/lessons/{lesson}/materials/{material}/file` | same as above | download a lesson file |
@@ -140,7 +147,7 @@ Run `php artisan route:list --path=api` for the live list. This document groups 
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
-| GET | `/workshops` | — | upcoming, soonest first (`?q=&format=online\|offline&city=&category=&maker=`) |
+| GET | `/workshops` | — | upcoming, soonest first (`?q=&format=online\|offline&city=&category=&maker=` + price filter) |
 | GET | `/workshops/{slug}` | — | page; `private` (meeting link, address, note) only for participants, owner, admin; `my_seats` |
 | GET | `/me/bookings` | user | confirmed and cancelled bookings with everything needed to attend |
 | GET · POST | `/me/workshops` | maker | list / create |
@@ -153,6 +160,47 @@ Run `php artisan route:list --path=api` for the live list. This document groups 
 | GET | `/admin/workshops` | admin | review queue |
 | POST | `/admin/workshops/{uuid}/approve` · `reject` · `archive` | admin | |
 
+## Reviews
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/reviews?type=product\|course\|workshop&uuid=` | — | published reviews, newest first; `meta.summary` (average, count, distribution), `meta.mine`, `meta.can_review` |
+| POST | `/reviews` | user | `{type, uuid, rating 1–5, body?}`: creates (201) or replaces (200) the user's single review; 409 when not eligible |
+| DELETE | `/reviews/{uuid}` | author | |
+| GET | `/me/maker-reviews` | maker | reviews of the maker's listings (`?unanswered=1`), each with `target` |
+| PUT · DELETE | `/me/maker-reviews/{uuid}/reply` | owner | `{reply}`; the author is notified the first time |
+| GET | `/admin/reviews` | admin | `?status=published\|hidden` |
+| POST | `/admin/reviews/{uuid}/hide` · `restore` | admin | hide with `{reason}`; hidden reviews don't count in ratings |
+
+Products, courses, workshops and maker profiles carry `rating: {average, count}`. `GET /products?sort=rating` sorts by it.
+
+## Community
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/posts` | — | visible posts, newest first (`?feed=following` signed in, `?maker=slug`) |
+| GET | `/posts/{uuid}` | — | one post (hidden ones: author and admins only) |
+| GET · POST | `/posts/{uuid}/comments` | — · user | oldest first / `{body}` |
+| DELETE | `/comments/{uuid}` | author, post owner | |
+| PUT · DELETE | `/posts/{uuid}/like` | user | idempotent; returns `{liked, likes_count}` |
+| GET | `/makers/{slug}/follow` | — | `{followers_count, is_following, follow_enabled, is_own}` |
+| PUT · DELETE | `/makers/{slug}/follow` | user | follow (409 when the maker turned following off) / unfollow |
+| GET | `/me/following` | user | makers the user follows |
+| GET · POST | `/me/posts` | maker | own posts with `meta.followers_count` / create (multipart: `body`, `link_url?`, `product_uuid?`, `images[]` up to 6) |
+| PUT · DELETE | `/me/posts/{uuid}` | owner | |
+| POST · DELETE | `/me/posts/{uuid}/images` · `/images/{image}` | owner | add or remove one photo |
+| GET | `/admin/community/posts` · `/comments` | admin | `?status=visible\|hidden` |
+| POST | `/admin/community/posts/{uuid}/hide` · `restore`, `/admin/community/comments/{uuid}/hide` · `restore` | admin | hide with `{reason}` |
+
+## Notifications
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/me/notifications` | user | newest first (`?unread=1`); each `{id, type, params, path, read_at, created_at}`, `meta.unread` |
+| GET | `/me/notifications/unread-count` | user | for the bell |
+| POST | `/me/notifications/{id}/read` · `/me/notifications/read-all` | user | |
+| GET · PUT | `/me/notification-preferences` | user | every type with `mandatory` and `channels {in_app, mail}`; PUT `{preferences: {type: {channel: bool}}}` changes optional types only |
+
 ## Administration
 
 | Method | Path | Access | Purpose |
@@ -163,4 +211,4 @@ Run `php artisan route:list --path=api` for the live list. This document groups 
 
 ## Not yet
 
-OpenAPI 3.1 (product-requirements §18) isn't generated yet. Stripe webhooks, reviews, community and notifications have no endpoints yet.
+OpenAPI 3.1 (product-requirements §18) isn't generated yet. Stripe webhooks have no endpoints yet.
