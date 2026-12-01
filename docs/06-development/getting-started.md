@@ -53,9 +53,10 @@ There's no real payment yet. An unpaid order has a **«Оплатити (тес�
 | Reset the database with demo data | `.\dev fresh` | `… php artisan migrate:fresh --seed` |
 | Back-end tests | `.\dev test` (or `.\dev test --filter=Workshops`) | `… php artisan test` |
 | Code style (PHP) | `.\dev pint` | `… vendor/bin/pint` |
+| Frontend tests | `.\dev vitest` (or `.\dev vitest PriceFilter`) | `docker compose exec vite npx vitest run` |
 | Type-check the SPA | `.\dev tsc` | `docker compose exec vite npx vue-tsc --noEmit` |
 | Check UI translations | `.\dev i18n` | `… npm run i18n:check` |
-| Everything before a pull request | `.\dev check` | Pint on changed files, tests, type-check, translations |
+| Everything before a pull request | `.\dev check` | Pint on changed files, tests, frontend tests, type-check, translations |
 | Composer / npm | `.\dev composer require …` / `.\dev npm install …` | |
 | Shell in the PHP container | `.\dev shell` | `docker compose exec app bash` |
 | PostgreSQL console | `.\dev psql` | `docker compose exec db psql -U postgres craft_woman` |

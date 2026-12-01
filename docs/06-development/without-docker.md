@@ -100,7 +100,7 @@ Two background processes, each in its own terminal:
 
 `composer dev` starts the server, the queue and Vite together. With `MAIL_MAILER=log`, e-mails go to `storage/logs/laravel.log` instead of a mailbox.
 
-The commands are the same as in Docker, without the `docker compose exec …` prefix: `php artisan test`, `composer install`, `npm run dev`, `npx vue-tsc --noEmit`, `npm run i18n:check`, `vendor/bin/pint`.
+The commands are the same as in Docker, without the `docker compose exec …` prefix: `php artisan test`, `composer install`, `npm run dev`, `npm test`, `npx vue-tsc --noEmit`, `npm run i18n:check`, `vendor/bin/pint`.
 
 ## Troubleshooting
 

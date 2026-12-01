@@ -29,6 +29,7 @@ if /i "%CMD%"=="test" goto test
 if /i "%CMD%"=="pint" goto pint
 if /i "%CMD%"=="composer" goto composer
 if /i "%CMD%"=="npm" goto npm
+if /i "%CMD%"=="vitest" goto vitest
 if /i "%CMD%"=="tsc" goto tsc
 if /i "%CMD%"=="i18n" goto i18n
 if /i "%CMD%"=="check" goto check
@@ -88,6 +89,10 @@ goto end
 docker compose exec vite npm%ARGS%
 goto end
 
+:vitest
+docker compose exec vite npx vitest run%ARGS%
+goto end
+
 :tsc
 docker compose exec vite npx vue-tsc --noEmit
 goto end
@@ -101,6 +106,8 @@ echo == Pint (changed files) ==
 docker compose exec app vendor/bin/pint --test --dirty || goto failed
 echo == Tests ==
 docker compose exec app php artisan test --compact || goto failed
+echo == Frontend tests ==
+docker compose exec vite npx vitest run || goto failed
 echo == Type-check ==
 docker compose exec vite npx vue-tsc --noEmit || goto failed
 echo == Translations ==
@@ -142,9 +149,10 @@ echo   test [...]      php artisan test, e.g. .\dev test --filter=Workshops
 echo   pint [...]      code style
 echo   composer ...    composer in the app container
 echo   npm ...         npm in the vite container
+echo   vitest [...]    frontend tests, e.g. .\dev vitest PriceFilter
 echo   tsc             type-check the SPA
 echo   i18n            check UI translations
-echo   check           pint on changed files, tests, type-check, translations
+echo   check           pint on changed files, tests, frontend tests, type-check, translations
 echo   shell           bash in the app container
 echo   psql            PostgreSQL console
 echo   ide             copy vendor from the container for PhpStorm

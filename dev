@@ -22,11 +22,13 @@ case "$cmd" in
   pint)     docker compose exec app vendor/bin/pint "$@" ;;
   composer) docker compose exec app composer "$@" ;;
   npm)      docker compose exec vite npm "$@" ;;
+  vitest)   docker compose exec vite npx vitest run "$@" ;;
   tsc)      docker compose exec vite npx vue-tsc --noEmit ;;
   i18n)     docker compose exec vite npm run i18n:check ;;
   check)
     echo "== Pint (changed files) =="; docker compose exec app vendor/bin/pint --test --dirty
     echo "== Tests ==";                docker compose exec app php artisan test --compact
+    echo "== Frontend tests ==";       docker compose exec vite npx vitest run
     echo "== Type-check ==";           docker compose exec vite npx vue-tsc --noEmit
     echo "== Translations ==";         docker compose exec vite npm run i18n:check
     echo; echo "All checks passed." ;;
@@ -39,7 +41,7 @@ Usage: ./dev <command> [arguments]
 
   up | down | restart [svc] | ps | logs [svc] | ready
   artisan ... | fresh | test [...] | pint [...] | composer ... | npm ...
-  tsc | i18n | check | shell | psql | ide
+  vitest [...] | tsc | i18n | check | shell | psql | ide
 HELP
     ;;
 esac

@@ -194,6 +194,18 @@ makers `oksana@`, `marko@`, `iryna@`, `luka@`, `sofia@craftwoman.local` / `passw
 
 Open product questions and technical gaps are tracked in [roadmap.md](../07-status/roadmap.md).
 
+## Tests
+
+Vitest with jsdom and Vue Test Utils: `.\dev vitest` in Docker, `npm test` (or `npm run test:watch`) locally.
+Specs live in `resources/js/__tests__/` (`utils`, `api`, `stores`, `components`) and are named `*.spec.ts`; they are type-checked together with the app.
+
+- `setup.ts` installs i18n, gives every test a fresh Pinia and switches the language back to Ukrainian; tests run in UTC.
+- `helpers.ts`: `makeRouter()` (memory router with stub pages for the named routes components link to), `signIn()`, `apiError(status, data)` and `flush()`.
+- API modules are mocked with `vi.mock('@/api/…')`; tests never reach the network.
+- Assert on what the user gets — visible text in Ukrainian, `aria-*` attributes, emitted events — rather than on component internals.
+
+Covered so far: formatting and plurals, price filter and payment deadline helpers, notification texts and links, API error mapping, the favorites and notifications stores, and the price filter, favorite button, ratings, notification bell, review section and post card components.
+
 ## Before a pull request
 
-`.\dev check` (Pint, tests, type-check, translations) and, for larger changes, a click-through of the affected pages in both languages.
+`.\dev check` (Pint, tests, frontend tests, type-check, translations) and, for larger changes, a click-through of the affected pages in both languages.

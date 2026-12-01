@@ -40,7 +40,7 @@ Technical debt and risks, roughly by importance:
 6. **Migrations are edited in place.** That's fine before the first deploy. After that, only add new migrations.
 7. **No CI.** Tests, Pint, `vue-tsc` and `i18n:check` run locally only.
 8. **No thumbnails.** Photos are capped at 2000 px, but cards still load the full image.
-9. **Not ready for public launch:** footer pages (terms, privacy, delivery, about, contacts) are placeholders; no cookie consent, account deletion or data export (GDPR); no SEO meta tags, Open Graph or sitemap; no deployment, backups or error monitoring; no frontend tests; old notifications are never pruned.
+9. **Not ready for public launch:** footer pages (terms, privacy, delivery, about, contacts) are placeholders; no cookie consent, account deletion or data export (GDPR); no SEO meta tags, Open Graph or sitemap; no deployment, backups or error monitoring; frontend tests cover helpers, stores and key components but not pages; old notifications are never pruned.
 
 ## Test coverage of the key invariants
 
