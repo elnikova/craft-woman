@@ -54,6 +54,7 @@ final class EloquentMakerDirectory implements MakerDirectory
             deliveryCurrency: $p->delivery_currency,
             deliveryDomesticMinor: $p->delivery_domestic_minor,
             deliveryInternationalMinor: $p->delivery_international_minor,
+            followEnabled: $p->follow_enabled,
         );
     }
 }
