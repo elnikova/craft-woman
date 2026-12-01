@@ -42,4 +42,13 @@ final class EloquentCourseCatalog implements CourseCatalog
             ->where('status', '!=', EnrollmentStatus::Cancelled)
             ->exists();
     }
+
+    public function isEnrolled(string $userUuid, string $courseUuid): bool
+    {
+        return Enrollment::query()
+            ->where('user_uuid', $userUuid)
+            ->where('course_uuid', $courseUuid)
+            ->where('status', '!=', EnrollmentStatus::Cancelled)
+            ->exists();
+    }
 }

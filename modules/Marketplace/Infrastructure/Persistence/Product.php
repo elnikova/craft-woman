@@ -48,6 +48,8 @@ class Product extends Model
     protected function casts(): array
     {
         return [
+            'rating_avg' => 'float',
+            'rating_count' => 'integer',
             'type' => ProductType::class,
             'status' => ProductStatus::class,
             'currency' => Currency::class,

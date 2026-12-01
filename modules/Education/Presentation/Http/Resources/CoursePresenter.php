@@ -31,6 +31,7 @@ final class CoursePresenter
         return [
             'uuid' => $course->uuid,
             'slug' => $course->slug,
+            'rating' => ['average' => $course->rating_avg, 'count' => $course->rating_count],
             ...$course->localized(),
             'cover_url' => $course->coverUrl(),
             'price' => ['amount_minor' => $course->price_amount_minor, 'currency' => $course->currency],

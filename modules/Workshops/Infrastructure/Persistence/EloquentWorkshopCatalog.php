@@ -51,4 +51,14 @@ final class EloquentWorkshopCatalog implements WorkshopCatalog
     {
         $this->bookings->release($orderItemUuids, $reason);
     }
+
+    public function hasAttended(string $userUuid, string $workshopUuid): bool
+    {
+        return WorkshopBooking::query()
+            ->where('user_uuid', $userUuid)
+            ->where('workshop_uuid', $workshopUuid)
+            ->where('status', BookingStatus::Confirmed)
+            ->exists()
+            && WorkshopSession::query()->where('workshop_uuid', $workshopUuid)->where('starts_at', '<=', now())->exists();
+    }
 }

@@ -1,3 +1,4 @@
+import type { Rating } from './review';
 import type { Currency, Money } from './product';
 import type { MakerBrief } from './order';
 
@@ -18,6 +19,8 @@ export interface WorkshopSession {
 export interface WorkshopCard {
     uuid: string;
     slug: string;
+    /** Average of published reviews (Reviews module) */
+    rating?: Rating;
     name: string;
     description: string | null;
     content_locale: 'uk' | 'en';

@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import BaseButton from '@/components/ui/BaseButton.vue';
+import PaymentDeadline from '@/components/orders/PaymentDeadline.vue';
 import StatusPill from '@/components/orders/StatusPill.vue';
 import ProductCover from '@/components/products/ProductCover.vue';
 import { ordersApi, type OrderWithDownloads } from '@/api/orders';
@@ -10,6 +11,7 @@ import { toApiError } from '@/api/http';
 import { formatFileSize, formatPrice } from '@/utils/format';
 import { countryName, PAYMENT_LABELS, formatDate } from '@/utils/orderStatus';
 import { dayLabel } from '@/utils/workshop';
+import { formatDeadline, useDeadline } from '@/utils/paymentDeadline';
 
 const props = defineProps<{ number: string }>();
 const route = useRoute();
@@ -21,6 +23,9 @@ const error = ref('');
 const actionError = ref('');
 const busy = ref<'pay' | 'cancel' | null>(null);
 const justPlaced = computed(() => route.query.placed === '1');
+const deadline = useDeadline(order);
+/** Payment is still possible: unpaid and the window hasn't closed */
+const canPay = computed(() => order.value?.status === 'pending_payment' && !deadline.value?.passed);
 
 /** Test payment: local development only, until Stripe is connected */
 const canTestPay = import.meta.env.DEV;
@@ -53,6 +58,8 @@ async function act(kind: 'pay' | 'cancel') {
         order.value = kind === 'pay' ? await ordersApi.testPayment(props.number) : await ordersApi.cancel(props.number);
     } catch (e) {
         actionError.value = toApiError(e).message;
+        // e.g. paid too late: the server has just cancelled the order — show its new state
+        if (toApiError(e).status === 409) await load();
     } finally {
         busy.value = null;
     }
@@ -94,10 +101,16 @@ onMounted(load);
                 <StatusPill :status="order.status" />
             </div>
 
-            <div v-if="(order.status === 'pending_payment' && canTestPay) || canCancel" class="mt-6 flex flex-wrap items-center gap-3">
-                <BaseButton v-if="order.status === 'pending_payment' && canTestPay" :loading="busy === 'pay'" @click="act('pay')">{{ t('order.testPay') }}</BaseButton>
+            <PaymentDeadline :order="order" class="mt-6" />
+            <div v-if="order.expired_at" role="status" class="mt-6 rounded-card border border-kalyna/30 bg-kalyna/5 p-5 text-[15px] text-kalyna">
+                <p class="m-0 font-semibold">{{ t('order.expiredTitle') }}</p>
+                <p class="mt-1 mb-0">{{ t('order.expiredText', { time: formatDeadline(order.payment_due_at ?? order.expired_at) }) }}</p>
+            </div>
+
+            <div v-if="(canPay && canTestPay) || canCancel" class="mt-6 flex flex-wrap items-center gap-3">
+                <BaseButton v-if="canPay && canTestPay" :loading="busy === 'pay'" @click="act('pay')">{{ t('order.testPay') }}</BaseButton>
                 <BaseButton v-if="canCancel" variant="secondary" :loading="busy === 'cancel'" @click="act('cancel')">{{ t('order.cancel') }}</BaseButton>
-                <p v-if="order.status === 'pending_payment' && canTestPay" class="m-0 w-full text-sm text-ink-muted">
+                <p v-if="canPay && canTestPay" class="m-0 w-full text-sm text-ink-muted">
                     {{ t('order.testPayNote') }}
                 </p>
             </div>
@@ -140,14 +153,19 @@ onMounted(load);
                                     </a>
                                 </li>
                             </ul>
-                            <p v-else-if="i.is_digital && !order.is_paid" class="mt-1 mb-0 text-sm text-ink-muted">{{ t('order.fileAfterPayment') }}</p>
+                            <p v-else-if="i.is_digital && !i.is_course && !i.is_workshop && !order.is_paid && order.status !== 'cancelled'" class="mt-1 mb-0 text-sm text-ink-muted">{{ t('order.fileAfterPayment') }}</p>
+                            <RouterLink
+                                v-if="i.slug && !i.is_workshop && (g.status === 'delivered' || g.status === 'completed')"
+                                :to="{ name: i.is_course ? 'course' : 'product', params: { slug: i.slug }, hash: '#reviews' }"
+                                class="mt-1 inline-block text-sm font-semibold text-plum"
+                            >{{ t('order.leaveReview') }}</RouterLink>
                         </div>
                         <div class="font-bold text-plum">{{ formatPrice(i.total.amount_minor, i.total.currency) }}</div>
                     </li>
                 </ul>
 
-                <div v-if="g.shipment || g.cancel_reason" class="grid gap-2 border-t border-line bg-lavender-50/50 px-5 py-4 text-[15px]">
-                    <p v-if="g.cancel_reason" class="m-0 text-kalyna">{{ t('order.makerCancelled', { reason: g.cancel_reason }) }}</p>
+                <div v-if="g.shipment || (g.cancel_reason && !order.expired_at)" class="grid gap-2 border-t border-line bg-lavender-50/50 px-5 py-4 text-[15px]">
+                    <p v-if="g.cancel_reason && !order.expired_at" class="m-0 text-kalyna">{{ t('order.makerCancelled', { reason: g.cancel_reason }) }}</p>
                     <template v-if="g.shipment">
                         <p class="m-0">
                             <span class="text-ink-muted">{{ t('order.deliveryTo') }}</span>

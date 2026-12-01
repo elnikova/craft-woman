@@ -28,6 +28,7 @@ final class WorkshopPresenter
         return [
             'uuid' => $w->uuid,
             'slug' => $w->slug,
+            'rating' => ['average' => $w->rating_avg, 'count' => $w->rating_count],
             ...$w->localized(),
             'cover_url' => $w->coverUrl(),
             'price' => ['amount_minor' => $w->price_amount_minor, 'currency' => $w->currency],

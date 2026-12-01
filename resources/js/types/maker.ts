@@ -1,3 +1,4 @@
+import type { Rating } from './review';
 import type { Currency } from './product';
 
 /** Mirrors Modules\Identity\Domain\MakerStatus */
@@ -8,6 +9,8 @@ export interface MakerProfile {
     uuid: string;
     slug: string;
     display_name: string;
+    /** Average of published reviews (Reviews module) */
+    rating?: Rating;
     bio: string | null;
     story: string | null;
     /** Language of bio/story: the source language when no translation exists */
