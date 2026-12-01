@@ -65,6 +65,11 @@ final class OrderRuleViolation extends DomainException
         return new self('Order can no longer be cancelled.', 'order.not_cancellable');
     }
 
+    public static function paymentExpired(int $hours): self
+    {
+        return new self("The order wasn't paid within {$hours} hours and has been cancelled.", 'order.payment_expired', ['hours' => $hours]);
+    }
+
     public static function notPaid(): self
     {
         return new self('Order is not paid yet.', 'order.not_paid');

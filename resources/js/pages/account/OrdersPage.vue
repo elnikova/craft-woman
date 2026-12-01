@@ -9,6 +9,7 @@ import { toApiError } from '@/api/http';
 import type { Order } from '@/types/order';
 import { formatPrice, plural } from '@/utils/format';
 import { formatDate } from '@/utils/orderStatus';
+import { deadlineOf, formatDeadline, useNow } from '@/utils/paymentDeadline';
 
 const { t } = useI18n();
 const orders = ref<Order[]>([]);
@@ -34,6 +35,7 @@ async function load(p = 1) {
 
 const items = (o: Order) => o.groups.flatMap((g) => g.items);
 const count = (o: Order) => items(o).reduce((s, i) => s + i.quantity, 0);
+const now = useNow();
 
 onMounted(() => load());
 </script>
@@ -78,6 +80,14 @@ onMounted(() => load());
                             <div class="mt-0.5 text-sm text-ink-muted">
                                 {{ formatDate(o.placed_at) }} · {{ plural(count(o), 'items') }}
                             </div>
+                            <div
+                                v-if="deadlineOf(o, now) && !deadlineOf(o, now)!.passed"
+                                class="mt-1 text-sm font-semibold"
+                                :class="deadlineOf(o, now)!.urgent ? 'text-kalyna' : 'text-notice-ink'"
+                            >
+                                {{ t('orders.payBy', { time: formatDeadline(o.payment_due_at!) }) }}
+                            </div>
+                            <div v-else-if="o.expired_at" class="mt-1 text-sm text-kalyna">{{ t('orders.expired') }}</div>
                         </div>
                         <div class="w-28 text-right font-bold text-plum">{{ formatPrice(o.total.amount_minor, o.total.currency) }}</div>
                         <StatusPill :status="o.status" />

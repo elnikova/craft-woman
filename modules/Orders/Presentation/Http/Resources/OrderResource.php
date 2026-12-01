@@ -32,6 +32,9 @@ class OrderResource extends JsonResource
             'billing_email' => $this->billing_email,
             'placed_at' => $this->placed_at,
             'paid_at' => $this->paid_at,
+            // Unpaid online orders are cancelled automatically at this moment
+            'payment_due_at' => $this->payment_due_at,
+            'expired_at' => $this->expired_at,
             'groups' => $this->whenLoaded('groups', fn () => $this->groups->map(fn (OrderGroup $g) => self::group($g, $this->resource))->values()),
         ];
     }

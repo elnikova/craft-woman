@@ -10,6 +10,7 @@ use Modules\Identity\Application\Contracts\MakerSummary;
 use Modules\Marketplace\Application\Services\InventoryService;
 use Modules\Marketplace\Domain\Exceptions\ProductRuleViolation;
 use Modules\Orders\Application\DTOs\DeliveryAddress;
+use Modules\Orders\Application\Events\OrderPlaced;
 use Modules\Orders\Application\Purchasables\Purchasable;
 use Modules\Orders\Application\Purchasables\PurchasableCatalog;
 use Modules\Orders\Domain\CheckoutGroupFacts;
@@ -120,6 +121,11 @@ final class CheckoutService
         ];
     }
 
+    public static function paymentTimeoutHours(): int
+    {
+        return max(1, (int) config('orders.payment_timeout_hours', 24));
+    }
+
     /**
      * Place the order: re-quote, check the payment rule, reserve stock, snapshot items, clear the cart.
      * $expectedTotalMinor guards against the cart changing between review and confirmation.
@@ -148,6 +154,8 @@ final class CheckoutService
                 'payment_method' => $method,
                 'billing_email' => $user->email,
                 'placed_at' => now(),
+                // Unpaid online orders are cancelled after this moment (OrderService::expireOverdue)
+                'payment_due_at' => $online ? now()->addHours(self::paymentTimeoutHours()) : null,
             ]);
 
             foreach ($quote['groups'] as $g) {
@@ -206,7 +214,17 @@ final class CheckoutService
             $cart->items()->delete();
             $cart->update(['currency' => null]);
 
-            return $order->load('groups.items', 'groups.delivery');
+            $order->load('groups.items', 'groups.delivery');
+            DB::afterCommit(fn () => OrderPlaced::dispatch(
+                $order->uuid,
+                $order->order_number,
+                $user->uuid,
+                $online,
+                $order->groups->pluck('maker_profile_uuid')->unique()->values()->all(),
+                $order->payment_due_at?->toIso8601String(),
+            ));
+
+            return $order;
         });
     }
 
