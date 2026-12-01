@@ -2,6 +2,7 @@
 
 namespace Modules\Identity\Application\Services;
 
+use App\Events\ContentModerated;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -77,6 +78,7 @@ final class MakerProfileService
             $this->transition($profile, MakerStatus::Approved, note: null, save: false);
             $profile->approved_at ??= now();
             $profile->save();
+            DB::afterCommit(fn () => ContentModerated::dispatch('maker', $profile->uuid, (string) $profile->display_name, $profile->uuid, ContentModerated::APPROVED));
 
             return $profile;
         });
@@ -84,12 +86,18 @@ final class MakerProfileService
 
     public function reject(MakerProfile $profile, string $note): MakerProfile
     {
-        return $this->transition($profile, MakerStatus::Rejected, $note);
+        $this->transition($profile, MakerStatus::Rejected, $note);
+        ContentModerated::dispatch('maker', $profile->uuid, (string) $profile->display_name, $profile->uuid, ContentModerated::REJECTED, $note);
+
+        return $profile;
     }
 
     public function suspend(MakerProfile $profile, string $note): MakerProfile
     {
-        return $this->transition($profile, MakerStatus::Suspended, $note);
+        $this->transition($profile, MakerStatus::Suspended, $note);
+        ContentModerated::dispatch('maker', $profile->uuid, (string) $profile->display_name, $profile->uuid, ContentModerated::SUSPENDED, $note);
+
+        return $profile;
     }
 
     public function reinstate(MakerProfile $profile): MakerProfile

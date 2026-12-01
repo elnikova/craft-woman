@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import AppLogo from '@/components/layout/AppLogo.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
+import NotificationBell from '@/components/notifications/NotificationBell.vue';
 import OrnamentBand from '@/components/ornament/OrnamentBand.vue';
 import { accountNav, ROLE_LABELS } from '@/config/accountNav';
 import { useAuthStore } from '@/stores/auth';
@@ -103,6 +104,7 @@ async function logout() {
                     </svg>
                 </button>
                 <RouterLink :to="{ name: 'account' }" class="min-w-0 flex-1 truncate text-lg font-semibold text-plum no-underline">{{ t('nav.account') }}</RouterLink>
+                <NotificationBell />
                 <button
                     type="button"
                     class="h-11 rounded-full border-[1.5px] border-plum px-5 text-[15px] font-semibold text-plum hover:bg-lavender-50"

@@ -22,11 +22,6 @@ beforeEach(function () {
     $this->pattern = Product::factory()->digital()->published()->create(['maker_profile_uuid' => $this->makerA->uuid, 'price_amount_minor' => 900]);
 });
 
-function address(array $o = []): array
-{
-    return array_merge(['recipient_name' => 'Дарія', 'phone' => '+380501234567', 'country_code' => 'UA', 'city' => 'Львів', 'address' => 'вул. Городоцька, 1', 'postal_code' => '79000'], $o);
-}
-
 // ---------- Cart ----------
 
 test('guest cart works with a token and is claimed after login', function () {

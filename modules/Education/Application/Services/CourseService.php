@@ -2,6 +2,8 @@
 
 namespace Modules\Education\Application\Services;
 
+use App\Events\ContentModerated;
+use App\Support\ImageSanitizer;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -59,7 +61,7 @@ final class CourseService
     {
         $this->assertEditable($course);
         $old = $course->cover_path;
-        $course->cover_path = $file->store("course-covers/{$course->uuid}", 'public');
+        $course->cover_path = ImageSanitizer::store($file, "course-covers/{$course->uuid}", 'public');
         $course->save();
         if ($old) {
             Storage::disk('public')->delete($old);
@@ -102,12 +104,17 @@ final class CourseService
         $course->published_at ??= now();
         $course->save();
 
+        ContentModerated::dispatch('course', $course->uuid, (string) $course->name, $course->maker_profile_uuid, ContentModerated::APPROVED);
+
         return $course;
     }
 
     public function reject(Course $course, string $note): Course
     {
-        return $this->setStatus($course, $course->status->transitionTo(CourseStatus::Rejected), $note);
+        $course = $this->setStatus($course, $course->status->transitionTo(CourseStatus::Rejected), $note);
+        ContentModerated::dispatch('course', $course->uuid, (string) $course->name, $course->maker_profile_uuid, ContentModerated::REJECTED, $note);
+
+        return $course;
     }
 
     /** Archived courses can't be bought; existing students keep their access (domain-rules.md §13). */

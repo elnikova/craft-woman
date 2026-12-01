@@ -13,11 +13,11 @@ class WorkshopSession extends Model
 
     protected $primaryKey = 'uuid';
 
-    protected $fillable = ['starts_at', 'ends_at'];
+    protected $fillable = ['starts_at', 'ends_at', 'reminder_sent_at'];
 
     protected function casts(): array
     {
-        return ['starts_at' => 'immutable_datetime', 'ends_at' => 'immutable_datetime'];
+        return ['starts_at' => 'immutable_datetime', 'ends_at' => 'immutable_datetime', 'reminder_sent_at' => 'immutable_datetime'];
     }
 
     /** @return BelongsTo<Workshop, $this> */
