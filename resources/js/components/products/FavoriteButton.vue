@@ -4,8 +4,9 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import { useFavoritesStore } from '@/stores/favorites';
+import type { FavoriteKind } from '@/api/favorites';
 
-const props = withDefaults(defineProps<{ uuid: string; name: string; size?: 'md' | 'lg' }>(), { size: 'md' });
+const props = withDefaults(defineProps<{ uuid: string; name: string; size?: 'md' | 'lg'; kind?: FavoriteKind }>(), { size: 'md', kind: 'product' });
 
 const auth = useAuthStore();
 const { t } = useI18n();
@@ -14,7 +15,7 @@ const router = useRouter();
 const route = useRoute();
 const failed = ref(false);
 
-const active = computed(() => favorites.has(props.uuid));
+const active = computed(() => favorites.has(props.uuid, props.kind));
 
 async function toggle() {
     // Send guests to login and bring them back to the same page
@@ -24,7 +25,7 @@ async function toggle() {
     }
     failed.value = false;
     try {
-        await favorites.toggle(props.uuid);
+        await favorites.toggle(props.uuid, props.kind);
     } catch {
         failed.value = true;
     }

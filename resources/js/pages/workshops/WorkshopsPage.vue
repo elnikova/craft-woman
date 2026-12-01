@@ -4,10 +4,13 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import OrnamentBand from '@/components/ornament/OrnamentBand.vue';
+import PriceFilter from '@/components/catalog/PriceFilter.vue';
 import WorkshopRow from '@/components/workshops/WorkshopRow.vue';
 import { workshopsApi } from '@/api/workshops';
 import { toApiError } from '@/api/http';
 import type { WorkshopCard, WorkshopFormat } from '@/types/workshop';
+import type { PriceQuery, PriceRange } from '@/types/product';
+import { hasPrice, priceQuery, readPrice } from '@/utils/priceFilter';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -17,13 +20,15 @@ const str = (v: unknown) => (typeof v === 'string' ? v : '');
 const query = ref(str(route.query.q));
 const city = ref(str(route.query.city));
 const format = ref<WorkshopFormat | ''>(route.query.format === 'online' || route.query.format === 'offline' ? route.query.format : '');
+const price = ref<PriceQuery>(readPrice(route.query));
+const priceRanges = ref<PriceRange[]>([]);
 const items = ref<WorkshopCard[]>([]);
 const page = ref(1);
 const lastPage = ref(1);
 const total = ref(0);
 const loading = ref(true);
 const error = ref('');
-const filtered = computed(() => !!(query.value.trim() || city.value.trim() || format.value));
+const filtered = computed(() => !!(query.value.trim() || city.value.trim() || format.value || hasPrice(price.value)));
 
 const FORMATS = computed(() => [
     { id: '' as const, label: t('workshops.all') },
@@ -39,8 +44,10 @@ async function load(p = 1) {
             q: query.value.trim() || undefined,
             city: format.value !== 'online' ? city.value.trim() || undefined : undefined,
             format: format.value || undefined,
+            ...price.value,
             page: p,
         });
+        priceRanges.value = res.meta.price_ranges ?? [];
         items.value = p === 1 ? res.data : [...items.value, ...res.data];
         page.value = res.meta.current_page;
         lastPage.value = res.meta.last_page;
@@ -57,6 +64,7 @@ function apply() {
     if (query.value.trim()) q.q = query.value.trim();
     if (format.value) q.format = format.value;
     if (city.value.trim() && format.value !== 'online') q.city = city.value.trim();
+    for (const [k, v] of Object.entries(priceQuery(price.value))) if (v) q[k] = v;
     void router.replace({ query: q });
     void load();
 }
@@ -66,10 +74,15 @@ function setFormat(f: WorkshopFormat | '') {
     apply();
 }
 
+function setPrice(value: PriceQuery) {
+    price.value = value;
+    apply();
+}
 function reset() {
     query.value = '';
     city.value = '';
     format.value = '';
+    price.value = {};
     apply();
 }
 
@@ -124,6 +137,7 @@ onMounted(() => load());
         </section>
 
         <div class="mx-auto max-w-[1280px] px-6 py-10 md:px-8" aria-live="polite" :aria-busy="loading">
+            <PriceFilter :ranges="priceRanges" :value="price" inline class="mb-8" @apply="setPrice" />
             <div v-if="loading && items.length === 0" class="space-y-3" :aria-label="t('common.loading')">
                 <div v-for="i in 3" :key="i" class="h-24 animate-pulse rounded-card bg-lavender-50" />
             </div>

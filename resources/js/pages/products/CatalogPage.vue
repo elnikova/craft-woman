@@ -5,10 +5,12 @@ import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import ProductCard from '@/components/products/ProductCard.vue';
 import OrnamentBand from '@/components/ornament/OrnamentBand.vue';
+import PriceFilter from '@/components/catalog/PriceFilter.vue';
 import { productsApi } from '@/api/products';
 import { taxonomyApi } from '@/api/taxonomy';
 import { toApiError } from '@/api/http';
-import type { Product, ProductFilters, ProductType } from '@/types/product';
+import type { PriceQuery, PriceRange, Product, ProductFilters, ProductType } from '@/types/product';
+import { hasPrice, priceQuery, readPrice } from '@/utils/priceFilter';
 import type { Category } from '@/types/taxonomy';
 import { plural } from '@/utils/format';
 
@@ -30,14 +32,17 @@ const loading = ref(true);
 const loadingMore = ref(false);
 const error = ref('');
 const search = ref('');
+const priceRanges = ref<PriceRange[]>([]);
 
 /** Filters live in the URL: links can be shared and Back works */
 const filters = computed<ProductFilters>(() => ({
     category: typeof route.query.category === 'string' ? route.query.category : undefined,
     type: route.query.type === 'physical' || route.query.type === 'digital' ? (route.query.type as ProductType) : undefined,
-    sort: route.query.sort === 'price_asc' || route.query.sort === 'price_desc' ? route.query.sort : 'newest',
+    sort: route.query.sort === 'price_asc' || route.query.sort === 'price_desc' || route.query.sort === 'rating' ? route.query.sort : 'newest',
     q: typeof route.query.q === 'string' ? route.query.q : undefined,
+    ...readPrice(route.query),
 }));
+const price = computed<PriceQuery>(() => readPrice(route.query));
 
 const activeCategory = computed(() => {
     for (const c of categories.value) {
@@ -47,7 +52,7 @@ const activeCategory = computed(() => {
     }
     return null;
 });
-const hasFilters = computed(() => !!(filters.value.category || filters.value.type || filters.value.q));
+const hasFilters = computed(() => !!(filters.value.category || filters.value.type || filters.value.q || hasPrice(price.value)));
 
 function setFilter(patch: Partial<Record<keyof ProductFilters, string | undefined>>) {
     const query: LocationQueryRaw = { ...route.query, ...patch };
@@ -66,6 +71,7 @@ async function load(reset = true) {
         products.value = reset ? res.data : [...products.value, ...res.data];
         total.value = res.meta.total;
         lastPage.value = res.meta.last_page;
+        priceRanges.value = res.meta.price_ranges ?? [];
     } catch (e) {
         error.value = toApiError(e).message;
     } finally {
@@ -154,6 +160,7 @@ onMounted(async () => {
                     </ul>
                 </li>
             </ul>
+            <PriceFilter :ranges="priceRanges" :value="price" class="mt-8" @apply="setFilter(priceQuery($event))" />
         </aside>
 
         <section aria-live="polite" :aria-busy="loading">
@@ -180,6 +187,7 @@ onMounted(async () => {
                         <option value="newest">{{ t('catalog.newest') }}</option>
                         <option value="price_asc">{{ t('catalog.priceAsc') }}</option>
                         <option value="price_desc">{{ t('catalog.priceDesc') }}</option>
+                        <option value="rating">{{ t('catalog.byRating') }}</option>
                     </select>
                 </label>
             </div>

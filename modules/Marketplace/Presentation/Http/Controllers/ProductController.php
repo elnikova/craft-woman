@@ -3,6 +3,7 @@
 namespace Modules\Marketplace\Presentation\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Support\PriceFilter;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Gate;
@@ -29,8 +30,9 @@ class ProductController extends Controller
             'maker' => ['nullable', 'string', 'max:140'],
             'type' => ['nullable', Rule::enum(ProductType::class)],
             'q' => ['nullable', 'string', 'max:100'],
-            'sort' => ['nullable', Rule::in(['newest', 'price_asc', 'price_desc'])],
+            'sort' => ['nullable', Rule::in(['newest', 'price_asc', 'price_desc', 'rating'])],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:48'],
+            ...PriceFilter::rules($request),
         ]);
 
         $query = Product::query()
@@ -59,13 +61,20 @@ class ProductController extends Controller
                 ->orWhereHas('tags', fn ($t) => $t->whereLike('name', "%{$term}%")));
         }
 
+        // Bounds for the price filter come from everything else the visitor chose
+        $ranges = PriceFilter::ranges(clone $query);
+        PriceFilter::apply($query, $request);
+
         match ($request->string('sort')->toString()) {
             'price_asc' => $query->orderBy('price_amount_minor'),
             'price_desc' => $query->orderByDesc('price_amount_minor'),
+            // Rated first (best average, then most reviews); unrated ones keep the newest-first order
+            'rating' => $query->orderByRaw('rating_avg is null')->orderByDesc('rating_avg')->orderByDesc('rating_count')->orderByDesc('published_at'),
             default => $query->orderByDesc('published_at'),
         };
 
-        return $this->presenter->page($query->paginate($request->integer('per_page', 12) ?: 12)->withQueryString());
+        return $this->presenter->page($query->paginate($request->integer('per_page', 12) ?: 12)->withQueryString())
+            ->additional(['meta' => ['price_ranges' => $ranges]]);
     }
 
     public function show(Request $request, string $slug): ProductResource

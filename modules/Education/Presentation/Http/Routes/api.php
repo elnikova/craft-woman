@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Education\Presentation\Http\Controllers\Admin\CourseReviewController;
 use Modules\Education\Presentation\Http\Controllers\CertificateController;
 use Modules\Education\Presentation\Http\Controllers\CourseController;
+use Modules\Education\Presentation\Http\Controllers\CourseFavoriteController;
 use Modules\Education\Presentation\Http\Controllers\LearningController;
 use Modules\Education\Presentation\Http\Controllers\Maker\CurriculumController;
 use Modules\Education\Presentation\Http\Controllers\Maker\MyCourseController;
@@ -17,6 +18,12 @@ Route::get('/courses/{slug}/lessons/{lesson}/materials/{material}/file', [Course
 Route::get('/certificates/{certificate}', [CertificateController::class, 'show'])->name('certificates.show');
 
 Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/me/favorites/courses', [CourseFavoriteController::class, 'index'])->name('me.favorites.courses.index');
+    Route::get('/me/favorites/courses/ids', [CourseFavoriteController::class, 'ids'])->name('me.favorites.courses.ids');
+    Route::middleware('throttle:60,1')->group(function () {
+        Route::put('/me/favorites/courses/{course}', [CourseFavoriteController::class, 'store'])->name('me.favorites.courses.store');
+        Route::delete('/me/favorites/courses/{course}', [CourseFavoriteController::class, 'destroy'])->name('me.favorites.courses.destroy');
+    });
     Route::get('/me/learning', [LearningController::class, 'index'])->name('me.learning.index');
     Route::post('/courses/{slug}/lessons/{lesson}/complete', [LearningController::class, 'complete'])->name('courses.complete');
     Route::delete('/courses/{slug}/lessons/{lesson}/complete', [LearningController::class, 'uncomplete'])->name('courses.uncomplete');

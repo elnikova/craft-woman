@@ -1,6 +1,22 @@
+import type { Rating } from './review';
 export type ProductType = 'physical' | 'digital';
 export type ProductStatus = 'draft' | 'pending_review' | 'published' | 'rejected' | 'archived';
 export type Currency = 'EUR' | 'USD' | 'UAH';
+
+/** Mirrors App\Support\PriceFilter::ranges(): price bounds per currency, most common first */
+export interface PriceRange {
+    currency: Currency;
+    count: number;
+    min_amount_minor: number;
+    max_amount_minor: number;
+}
+
+/** A price range in whole units; always tied to one currency (prices aren't converted) */
+export interface PriceQuery {
+    currency?: Currency;
+    price_min?: string;
+    price_max?: string;
+}
 
 export interface Money {
     amount_minor: number;
@@ -39,6 +55,8 @@ export interface ProductFile {
 export interface Product {
     uuid: string;
     slug: string;
+    /** Average of published reviews (Reviews module) */
+    rating?: Rating;
     type: ProductType;
     is_digital: boolean;
     name: string;
@@ -93,12 +111,12 @@ export interface ProductPayload {
     variants?: VariantPayload[];
 }
 
-export interface ProductFilters {
+export interface ProductFilters extends PriceQuery {
     category?: string;
     maker?: string;
     type?: ProductType;
     q?: string;
-    sort?: 'newest' | 'price_asc' | 'price_desc';
+    sort?: 'newest' | 'price_asc' | 'price_desc' | 'rating';
     page?: number;
     per_page?: number;
 }

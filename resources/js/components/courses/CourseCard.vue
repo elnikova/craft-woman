@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import FavoriteButton from '@/components/products/FavoriteButton.vue';
 import ProductCover from '@/components/products/ProductCover.vue';
 import type { CourseCard } from '@/types/course';
 import { accessLabel } from '@/utils/course';
@@ -11,9 +12,12 @@ const { t } = useI18n();
 
 <template>
     <article class="group flex flex-col overflow-hidden rounded-[20px] bg-white ring-1 ring-line">
-        <RouterLink :to="{ name: 'course', params: { slug: course.slug } }" tabindex="-1" aria-hidden="true">
-            <ProductCover :uuid="course.uuid" :name="course.name" :src="course.cover_url" ratio="wide" class="!rounded-none" />
-        </RouterLink>
+        <div class="relative">
+            <RouterLink :to="{ name: 'course', params: { slug: course.slug } }" tabindex="-1" aria-hidden="true">
+                <ProductCover :uuid="course.uuid" :name="course.name" :src="course.cover_url" ratio="wide" class="!rounded-none" />
+            </RouterLink>
+            <FavoriteButton :uuid="course.uuid" :name="course.name" kind="course" class="absolute top-3 right-3" />
+        </div>
         <div class="flex flex-1 flex-col gap-2 px-6 pt-5 pb-6">
             <div v-if="course.maker" class="text-sm text-ink-soft">{{ course.maker.display_name }}</div>
             <RouterLink
