@@ -3,6 +3,7 @@
 namespace Modules\Workshops\Presentation\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Support\PriceFilter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Identity\Application\Contracts\MakerDirectory;
@@ -30,6 +31,7 @@ class WorkshopController extends Controller
             'category' => ['nullable', 'string', 'max:100'],
             'maker' => ['nullable', 'string', 'max:140'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:48'],
+            ...PriceFilter::rules($request),
         ]);
 
         $query = Workshop::query()->published()->upcoming()
@@ -52,10 +54,16 @@ class WorkshopController extends Controller
         if ($slug = $request->string('maker')->toString()) {
             $query->where('maker_profile_uuid', $this->makers->findBySlug($slug)?->uuid);
         }
+        // Bounds for the price filter come from everything else the visitor chose
+        $ranges = PriceFilter::ranges(clone $query);
+        PriceFilter::apply($query, $request);
         // Soonest first
         $query->orderBy(fn ($q) => $q->selectRaw('min(starts_at)')->from('workshop_sessions')->whereColumn('workshop_sessions.workshop_uuid', 'workshops.uuid'));
 
-        return response()->json($this->presenter->page($query->paginate($request->integer('per_page', 12) ?: 12)->withQueryString()));
+        $page = $this->presenter->page($query->paginate($request->integer('per_page', 12) ?: 12)->withQueryString());
+        $page['meta']['price_ranges'] = $ranges;
+
+        return response()->json($page);
     }
 
     public function show(Request $request, string $slug): JsonResponse

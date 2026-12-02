@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import RatingBadge from '@/components/reviews/RatingBadge.vue';
+import FavoriteButton from '@/components/products/FavoriteButton.vue';
+import ReviewsSection from '@/components/reviews/ReviewsSection.vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -114,9 +117,13 @@ watch(() => props.slug, load, { immediate: true });
                 <ProductCover :uuid="course.uuid" :name="course.name" :src="course.cover_url" ratio="wide" />
                 <div class="flex flex-col gap-4">
                     <RouterLink :to="{ name: 'courses' }" class="text-[15px] text-plum">{{ t('coursePage.allCourses') }}</RouterLink>
-                    <h1 class="font-flair m-0 text-[36px] leading-tight font-bold tracking-[-0.015em] text-plum md:text-[44px]" :lang="course.content_locale">
-                        {{ course.name }}
-                    </h1>
+                    <div class="flex items-start gap-4">
+                        <h1 class="font-flair m-0 flex-1 text-[36px] leading-tight font-bold tracking-[-0.015em] text-plum md:text-[44px]" :lang="course.content_locale">
+                            {{ course.name }}
+                        </h1>
+                        <FavoriteButton v-if="!course.is_owner" :uuid="course.uuid" :name="course.name" kind="course" size="lg" class="shrink-0" />
+                    </div>
+                    <RatingBadge :rating="course.rating" link />
                     <div class="flex flex-wrap gap-x-5 gap-y-1 text-[15px] text-ink-soft">
                         <span>{{ t('coursePage.modules', { n: course.modules_count }) }}</span>
                         <span>{{ t('coursePage.lessons', { n: course.lessons_count }) }}</span>
@@ -242,6 +249,9 @@ watch(() => props.slug, load, { immediate: true });
                     </div>
                 </RouterLink>
             </aside>
+        </div>
+        <div class="mx-auto max-w-[1280px] px-6 pb-20 md:px-8">
+            <ReviewsSection type="course" :uuid="course.uuid" />
         </div>
     </template>
 </template>

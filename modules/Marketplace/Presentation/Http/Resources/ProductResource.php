@@ -41,6 +41,7 @@ class ProductResource extends JsonResource
         return [
             'uuid' => $this->uuid,
             'slug' => $this->slug,
+            'rating' => ['average' => $this->rating_avg, 'count' => (int) $this->rating_count],
             'type' => $this->type->value,
             // Buyers get their language when the maker added it; the editor gets the source text plus translations
             ...($this->private && $request->routeIs('me.*', 'admin.*')

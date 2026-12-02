@@ -12,8 +12,9 @@ import MakerProfileCard from '@/components/makers/MakerProfileCard.vue';
 import ProductCard from '@/components/products/ProductCard.vue';
 import CourseCard from '@/components/courses/CourseCard.vue';
 import WorkshopRow from '@/components/workshops/WorkshopRow.vue';
-import PostCard from '@/components/home/PostCard.vue';
-import { posts } from '@/mocks/home';
+import PostCard from '@/components/community/PostCard.vue';
+import { communityApi } from '@/api/community';
+import type { Post } from '@/types/community';
 import { workshopsApi } from '@/api/workshops';
 import type { WorkshopCard } from '@/types/workshop';
 import { coursesApi } from '@/api/courses';
@@ -32,7 +33,6 @@ const query = ref('');
 // Message keys under home.crafts
 const popularCrafts = ['knitting', 'ceramics', 'embroidery', 'leather', 'weaving', 'candles'];
 
-// Everything but community posts comes from the API
 const makers = ref<MakerProfile[]>([]);
 const makersLoading = ref(true);
 onMounted(async () => {
@@ -42,6 +42,16 @@ onMounted(async () => {
         makers.value = [];
     } finally {
         makersLoading.value = false;
+    }
+});
+
+// Latest community posts
+const posts = ref<Post[]>([]);
+onMounted(async () => {
+    try {
+        posts.value = (await communityApi.feed({ per_page: 4 })).data;
+    } catch {
+        posts.value = [];
     }
 });
 
@@ -240,10 +250,13 @@ const heroStitches = [
             id="community-title"
             :title="t('home.communityTitle')"
             :lead="t('home.communityLead')"
+            :link-label="t('home.communityAll')"
+            :link-to="{ name: 'community' }"
         />
-        <div class="mt-10 grid grid-cols-[repeat(auto-fill,minmax(min(380px,100%),1fr))] gap-6">
-            <PostCard v-for="post in posts" :key="post.id" :post="post" />
+        <div v-if="posts.length" class="mt-10 grid grid-cols-[repeat(auto-fill,minmax(min(380px,100%),1fr))] items-start gap-6">
+            <PostCard v-for="post in posts" :key="post.uuid" :post="post" />
         </div>
+        <p v-else class="mt-8 mb-0 text-lg text-ink-muted">{{ t('home.communityEmpty') }}</p>
     </section>
 
     <!-- Become a maker -->

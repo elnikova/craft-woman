@@ -1,3 +1,4 @@
+import type { PriceQuery } from '@/types/product';
 import { http } from './http';
 import type { Booking, Participant, WorkshopCard, WorkshopDetail, WorkshopEditor, WorkshopFormat, WorkshopPayload, WorkshopStatus } from '@/types/workshop';
 import type { Paginated, Wrapped } from '@/types/user';
@@ -5,7 +6,7 @@ import type { Paginated, Wrapped } from '@/types/user';
 const unwrap = <T>(p: Promise<{ data: Wrapped<T> }>) => p.then((r) => r.data.data);
 
 export const workshopsApi = {
-    async list(params: { q?: string; format?: WorkshopFormat; city?: string; maker?: string; page?: number; per_page?: number } = {}): Promise<Paginated<WorkshopCard>> {
+    async list(params: { q?: string; format?: WorkshopFormat; city?: string; maker?: string; page?: number; per_page?: number } & PriceQuery = {}): Promise<Paginated<WorkshopCard>> {
         const { data } = await http.get<Paginated<WorkshopCard>>('/workshops', { params });
         return data;
     },

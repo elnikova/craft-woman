@@ -3,11 +3,12 @@
 namespace App\Models;
 
 use App\Enums\Role;
+use App\Support\Locales;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -15,7 +16,7 @@ use Laravel\Sanctum\HasApiTokens;
 use Modules\Identity\Domain\UserStatus;
 use Modules\Identity\Infrastructure\Persistence\MakerProfile;
 
-class User extends Authenticatable
+class User extends Authenticatable implements HasLocalePreference
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, HasUuids, Notifiable;
@@ -29,7 +30,6 @@ class User extends Authenticatable
         'password',
         'role',
         'gender',
-        'subscription_uuid',
         'oauth_provider',
         'oauth_provider_id',
         'email_verified_at',
@@ -51,13 +51,14 @@ class User extends Authenticatable
         ];
     }
 
-    public function subscription(): BelongsTo
-    {
-        return $this->belongsTo(Subscription::class, 'subscription_uuid');
-    }
-
     /** @var array<string, mixed> */
     protected $attributes = ['status' => 'active'];
+
+    /** E-mails and other notifications go out in the language the user chose */
+    public function preferredLocale(): string
+    {
+        return Locales::isSupported($this->locale) ? $this->locale : Locales::DEFAULT;
+    }
 
     public function isBlocked(): bool
     {

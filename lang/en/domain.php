@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'rate_limited' => 'Too many actions in a row. Try again in :seconds s.',
     'category' => [
         'has_children' => 'Category ":name" has subcategories. Move or delete them first.',
         'in_use' => 'Category ":name" is in use (:count) and cannot be deleted. Hide it instead.',
@@ -24,6 +25,7 @@ return [
         'type_locked' => 'Product type cannot be changed after submitting for review.',
     ],
     'order' => [
+        'cancelled_by_customer' => 'Cancelled by the customer',
         'currency_mismatch' => 'Your cart is in :cart and this product is in :product. An order can use only one currency.',
         'not_purchasable' => '":name" is not available for purchase right now.',
         'insufficient_stock' => 'Only :available of ":name" left.',
@@ -34,6 +36,8 @@ return [
         'delivery_currency' => '":maker" set delivery in another currency.',
         'invalid_transition' => 'This action is not available for an order in ":from" status.',
         'not_cancellable' => 'This order can no longer be cancelled.',
+        'payment_expired' => 'The order wasn’t paid within :hours hours and has been cancelled. Place it again if you still want these items.',
+        'expired_reason' => 'Not paid within :hours hours',
         'not_paid' => 'This order is not paid yet.',
         'reasons' => [
             'cod_digital' => 'the order contains digital items, which are delivered only after payment',
@@ -72,6 +76,21 @@ return [
         'format_locked' => 'The format can’t change once seats are booked.',
         'invalid_session' => 'A session must end after it starts and last at most 24 hours.',
         'last_session' => 'A workshop with bookings needs at least one session.',
+    ],
+    'review' => [
+        'not_eligible_product' => 'You can review a product once it has been delivered.',
+        'not_eligible_course' => 'You can review a course once you have bought it.',
+        'not_eligible_workshop' => 'You can review a workshop once it has started.',
+        'own_listing' => 'Makers cannot rate their own products, courses or workshops.',
+        'hidden' => 'This review was hidden by the moderators, so it cannot be changed or answered.',
+    ],
+    'community' => [
+        'maker_not_approved' => 'You can post once your maker profile is approved.',
+        'following_disabled' => 'This maker is not accepting new followers right now.',
+        'own_profile' => 'You cannot follow your own profile.',
+        'not_your_product' => 'A post can only show one of your own products.',
+        'too_many_images' => 'A post can have at most :max photos.',
+        'hidden' => 'This post was hidden by the moderators.',
     ],
     'values' => [
         'workshop_req_name' => 'a name (3+ characters)',

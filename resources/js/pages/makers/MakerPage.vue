@@ -10,6 +10,12 @@ import StarOrnament from '@/components/ornament/StarOrnament.vue';
 import { makersApi } from '@/api/makers';
 import { productsApi } from '@/api/products';
 import ProductCard from '@/components/products/ProductCard.vue';
+import FollowButton from '@/components/community/FollowButton.vue';
+import PostCard from '@/components/community/PostCard.vue';
+import RatingStars from '@/components/reviews/RatingStars.vue';
+import { communityApi } from '@/api/community';
+import type { Post } from '@/types/community';
+import { formatRating, plural } from '@/utils/format';
 import type { Product } from '@/types/product';
 import { toApiError } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
@@ -21,6 +27,10 @@ const { t } = useI18n();
 
 const maker = ref<MakerProfile | null>(null);
 const products = ref<Product[]>([]);
+const posts = ref<Post[]>([]);
+const postsPage = ref(1);
+const postsLast = ref(1);
+const isPublic = computed(() => !maker.value?.status || maker.value.status === 'approved');
 const loading = ref(true);
 const notFound = ref(false);
 const error = ref('');
@@ -39,13 +49,26 @@ async function load() {
     try {
         maker.value = await makersApi.show(props.slug);
         document.title = `${maker.value.display_name} — Craft Woman`;
-        products.value = maker.value.status && maker.value.status !== 'approved' ? [] : (await productsApi.list({ maker: props.slug, per_page: 12 })).data;
+        products.value = isPublic.value ? (await productsApi.list({ maker: props.slug, per_page: 12 })).data : [];
+        posts.value = [];
+        if (isPublic.value) await loadPosts();
     } catch (e) {
         const err = toApiError(e);
         if (err.status === 404) notFound.value = true;
         else error.value = err.message;
     } finally {
         loading.value = false;
+    }
+}
+
+async function loadPosts(more = false) {
+    try {
+        const res = await communityApi.feed({ maker: props.slug, per_page: 4, page: more ? postsPage.value + 1 : 1 });
+        posts.value = more ? [...posts.value, ...res.data] : res.data;
+        postsPage.value = res.meta.current_page;
+        postsLast.value = res.meta.last_page;
+    } catch {
+        // Posts are secondary on this page
     }
 }
 
@@ -99,7 +122,7 @@ watch(() => props.slug, load, { immediate: true });
                     </p>
                     <p v-if="maker.bio" class="mt-5 mb-0 max-w-[620px] text-xl leading-normal text-ink">{{ maker.bio }}</p>
                     <div class="mt-7 flex flex-wrap gap-3">
-                        <BaseButton v-if="maker.follow_enabled" disabled :title="t('maker.soon')">{{ t('maker.follow') }}</BaseButton>
+                        <FollowButton v-if="isPublic" :slug="maker.slug" />
                         <BaseButton variant="secondary" :to="{ name: 'makers' }">{{ t('maker.allMakers') }}</BaseButton>
                     </div>
                 </div>
@@ -116,9 +139,16 @@ watch(() => props.slug, load, { immediate: true });
                 <p v-else class="mt-5 mb-0 text-ink-muted">{{ t('maker.noStory') }}</p>
             </section>
 
-            <aside class="flex flex-col gap-4 self-start rounded-card bg-lavender-50 p-6">
-                <h2 class="m-0 text-lg font-semibold text-plum">{{ t('maker.soonHere') }}</h2>
-                <p class="m-0 text-ink-muted">{{ t('maker.soonText') }}</p>
+            <aside class="flex flex-col gap-3 self-start rounded-card bg-lavender-50 p-6" aria-labelledby="maker-rating">
+                <h2 id="maker-rating" class="m-0 text-lg font-semibold text-plum">{{ t('maker.rating') }}</h2>
+                <template v-if="maker.rating && maker.rating.count > 0 && maker.rating.average !== null">
+                    <div class="flex items-baseline gap-2">
+                        <span class="font-flair text-[44px] leading-none font-bold text-plum">{{ formatRating(maker.rating.average) }}</span>
+                        <RatingStars :value="maker.rating.average" />
+                    </div>
+                    <p class="m-0 text-ink-muted">{{ t('maker.ratingText', { count: plural(maker.rating.count, 'reviews') }) }}</p>
+                </template>
+                <p v-else class="m-0 text-ink-muted">{{ t('maker.noRating') }}</p>
             </aside>
         </div>
 
@@ -128,6 +158,16 @@ watch(() => props.slug, load, { immediate: true });
                 <ProductCard v-for="p in products" :key="p.uuid" :product="p" />
             </div>
             <p v-else class="mt-5 mb-0 text-ink-muted">{{ t('maker.noProducts') }}</p>
+        </section>
+
+        <section v-if="posts.length" class="mx-auto max-w-[1280px] px-6 pb-20 md:px-8" aria-labelledby="maker-posts">
+            <h2 id="maker-posts" class="font-flair m-0 text-3xl font-bold text-plum">{{ t('maker.posts') }}</h2>
+            <div class="mt-8 grid grid-cols-[repeat(auto-fill,minmax(min(380px,100%),1fr))] items-start gap-6">
+                <PostCard v-for="p in posts" :key="p.uuid" :post="p" :show-maker="false" />
+            </div>
+            <div v-if="postsPage < postsLast" class="mt-8">
+                <BaseButton variant="secondary" @click="loadPosts(true)">{{ t('maker.morePosts') }}</BaseButton>
+            </div>
         </section>
     </template>
 </template>

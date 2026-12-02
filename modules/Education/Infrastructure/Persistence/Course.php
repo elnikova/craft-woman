@@ -42,6 +42,8 @@ class Course extends Model
     protected function casts(): array
     {
         return [
+            'rating_avg' => 'float',
+            'rating_count' => 'integer',
             'status' => CourseStatus::class,
             'access_type' => AccessType::class,
             'certificate_enabled' => 'boolean',

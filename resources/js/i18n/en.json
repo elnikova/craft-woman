@@ -41,7 +41,15 @@
         "studio-workshops": "Workshops",
         "studio-workshop-new": "New workshop",
         "studio-workshop": "Workshop",
-        "admin-workshops": "Workshop review"
+        "admin-workshops": "Workshop review",
+        "community": "Community",
+        "community-post": "Post",
+        "account-notifications": "Notifications",
+        "account-following": "Following",
+        "studio-reviews": "Reviews",
+        "studio-community": "My posts",
+        "admin-reviews": "Review moderation",
+        "admin-community": "Community moderation"
     },
     "errors": {
         "offline": "Can’t reach the server. Check your connection and try again.",
@@ -97,7 +105,12 @@
         "days": "{n} day | {n} days",
         "courses": "{n} course | {n} courses",
         "seats": "{n} seat | {n} seats",
-        "sessions": "{n} session | {n} sessions"
+        "hours": "{n} hour | {n} hours",
+        "hoursShort": "{n} h",
+        "minutesShort": "{n} min",
+        "sessions": "{n} session | {n} sessions",
+        "reviews": "{n} review | {n} reviews",
+        "followers": "{n} follower | {n} followers"
     },
     "status": {
         "order": {
@@ -196,7 +209,13 @@
         "sell": "Sell",
         "openStudio": "Open a studio",
         "menu": "Account menu",
-        "toSite": "Back to site"
+        "toSite": "Back to site",
+        "notifications": "Notifications",
+        "following": "Following",
+        "reviews": "Reviews",
+        "posts": "Posts",
+        "adminReviews": "Reviews",
+        "adminCommunity": "Community"
     },
     "role": {
         "admin": "Administrator",
@@ -240,7 +259,9 @@
         "ctaTitle": "Do you make things by hand too?",
         "ctaText": "Open a studio: sell pieces and files, run courses and workshops. Once your profile is reviewed, it appears in the catalog.",
         "ctaButton": "Become a maker",
-        "sampleNote": "Examples"
+        "sampleNote": "Examples",
+        "communityAll": "All posts",
+        "communityEmpty": "Makers haven’t shared any posts yet. Check back later."
     },
     "course": {
         "lifetime": "Lifetime access",
@@ -285,7 +306,8 @@
         "emptyTitle": "Nothing found",
         "emptyFiltered": "Try another category or change your search.",
         "emptyAll": "Products will appear as soon as makers publish them.",
-        "resetFilters": "Reset filters"
+        "resetFilters": "Reset filters",
+        "byRating": "Top rated"
     },
     "product": {
         "digitalAccess": "Digital file — available right after payment",
@@ -336,14 +358,15 @@
         "unpublishedOwner": "This is how your profile will look once published. Right now only you can see it.",
         "toStudio": "Go to my studio",
         "since": "On Craft Woman since {date}",
-        "follow": "Follow",
-        "soon": "Soon",
         "story": "The studio’s story",
         "noStory": "The maker hasn’t shared their story yet.",
-        "soonHere": "Coming here soon",
-        "soonText": "This maker’s courses and workshops will come next.",
         "works": "The maker’s work",
-        "noProducts": "No products yet."
+        "noProducts": "No products yet.",
+        "rating": "Buyer rating",
+        "ratingText": "Average of {count} on products, courses and workshops.",
+        "noRating": "No reviews yet.",
+        "posts": "Posts",
+        "morePosts": "Show more posts"
     },
     "auth": {
         "welcomeBack": "Welcome back",
@@ -382,6 +405,8 @@
     },
     "accountHome": {
         "greeting": "Welcome, {name}",
+        "unpaidTitle": "Unpaid orders",
+        "unpaidText": "They are cancelled automatically if not paid by the time shown.",
         "pendingMakers": "Makers in review",
         "toQueue": "Open the queue",
         "studioProfile": "Studio profile",
@@ -424,7 +449,22 @@
     },
     "favorites": {
         "title": "Favorites",
-        "empty": "Things you heart will appear here."
+        "kinds": "What to show",
+        "tabs": {
+            "product": "Products",
+            "course": "Courses",
+            "workshop": "Workshops"
+        },
+        "empty": {
+            "product": "Things you heart will appear here.",
+            "course": "No saved courses yet. Heart a course you want to come back to.",
+            "workshop": "No saved workshops yet. Heart one you’re thinking of joining."
+        },
+        "browse": {
+            "product": "Browse products",
+            "course": "Browse courses",
+            "workshop": "Browse workshops"
+        }
     },
     "checkout": {
         "checkAddress": "Check the delivery fields.",
@@ -442,6 +482,7 @@
         "digitalOnly": "Your order has only digital items — the files appear in your orders right after payment.",
         "payment": "Payment",
         "onlineHint": "By card on the payment provider’s secure page.",
+        "paymentWindow": "You’ll have {hours} to pay. If the order isn’t paid in time, it’s cancelled automatically and the items and seats go back on sale.",
         "codHint": "Cash or card when you collect the parcel.",
         "unavailable": "Unavailable: {reasons}.",
         "yourOrder": "Your order",
@@ -455,7 +496,9 @@
     "orders": {
         "title": "Orders",
         "empty": "You haven’t ordered anything yet.",
-        "number": "No. {number}"
+        "number": "No. {number}",
+        "payBy": "Pay by {time}",
+        "expired": "Cancelled: not paid in time"
     },
     "order": {
         "cancelConfirm": "Cancel the order? The makers won’t see it any more.",
@@ -476,7 +519,15 @@
         "deliveryTo": "Delivery: ",
         "tracking": "Tracking number: ",
         "deliveryAmount": "Delivery {amount}",
-        "totalAmount": "Total {amount}"
+        "totalAmount": "Total {amount}",
+        "deadline": "Pay by {time}.",
+        "deadlineLeft": "{left} left.",
+        "deadlineNote": "If it isn’t paid in time, the order is cancelled automatically and the items go back on sale.",
+        "deadlineUrgent": "Less than {left} left: after that the order is cancelled automatically.",
+        "deadlinePassed": "The time to pay is over — the order is being cancelled.",
+        "expiredTitle": "The order was cancelled automatically",
+        "expiredText": "It wasn’t paid by {time}. The items are back on sale — place the order again if you still want them.",
+        "leaveReview": "Write a review"
     },
     "settings": {
         "title": "Settings",
@@ -1177,5 +1228,289 @@
     },
     "cartWorkshop": {
         "line": "Workshop · {date}"
+    },
+    "notifications": {
+        "title": "Notifications",
+        "bell": "Notifications",
+        "bellCount": "Notifications, {n} unread",
+        "filter": "Show",
+        "all": "All",
+        "unreadOnly": "Unread",
+        "unread": "unread",
+        "readAll": "Mark all as read",
+        "empty": "No notifications yet. News about your orders, workshops and reviews will appear here.",
+        "emptyUnread": "You’re all caught up.",
+        "more": "Show more",
+        "justNow": "just now",
+        "settingsHint": "Choose which notifications also come by e-mail in",
+        "settingsLink": "settings",
+        "note": "Reason: {note}",
+        "kinds": {
+            "maker": "maker profile",
+            "product": "product",
+            "course": "course",
+            "workshop": "workshop"
+        },
+        "types": {
+            "order_placed": {
+                "text": "Order {number} placed",
+                "extra_due_at": "Pay by {due_at}, otherwise it will be cancelled."
+            },
+            "order_paid": {
+                "text": "Order {number} paid"
+            },
+            "payment_reminder": {
+                "text": "Pay for order {number} by {due_at}"
+            },
+            "order_expired": {
+                "text": "Order {number} was cancelled: it wasn’t paid by {due_at}"
+            },
+            "order_shipped": {
+                "text": "{maker} shipped order {number}",
+                "extra_tracking": "Tracking number: {tracking}"
+            },
+            "order_delivered": {
+                "text": "Order {number} from {maker} delivered. Tell others how you like it!"
+            },
+            "order_cancelled": {
+                "text": "{maker} cancelled their part of order {number}"
+            },
+            "sale_new": {
+                "text": "New order {number}"
+            },
+            "sale_cancelled": {
+                "text": "The customer cancelled order {number}"
+            },
+            "workshop_cancelled": {
+                "text": "Workshop “{workshop}” cancelled"
+            },
+            "workshop_rescheduled": {
+                "text": "Workshop “{workshop}” rescheduled: starts {starts_at}"
+            },
+            "workshop_reminder": {
+                "text": "Coming up: “{workshop}”, starts {starts_at}"
+            },
+            "moderation_approved": {
+                "text": "Published: {kind} “{title}”"
+            },
+            "moderation_rejected": {
+                "text": "Changes needed: {kind} “{title}”"
+            },
+            "maker_suspended": {
+                "text": "Profile “{title}” suspended"
+            },
+            "review_new": {
+                "text": "{author} rates the {kind} “{title}” {rating} out of 5"
+            },
+            "review_reply": {
+                "text": "{maker} replied to your review of “{title}”"
+            },
+            "follower_new": {
+                "text": "{follower} now follows your posts"
+            },
+            "post_comment": {
+                "text": "{author} commented on your post: “{excerpt}”"
+            },
+            "post_new": {
+                "text": "{maker} shared a new post: “{excerpt}”"
+            }
+        }
+    },
+    "notifPrefs": {
+        "title": "Notifications",
+        "lead": "Choose what to hear about in your account and by e-mail.",
+        "event": "Event",
+        "channel": {
+            "in_app": "In account",
+            "mail": "By e-mail"
+        },
+        "types": {
+            "review_new": "A new review of my product, course or workshop",
+            "review_reply": "A maker replied to my review",
+            "follower_new": "Someone followed my studio",
+            "post_comment": "A comment on my post",
+            "post_new": "A new post from a maker I follow"
+        },
+        "saved": "Saved",
+        "mandatory": "E-mails about orders, payment, delivery, workshops and listing reviews always arrive: you need them."
+    },
+    "reviews": {
+        "title": "Reviews",
+        "starsLabel": "Rated {value} out of 5",
+        "badgeLabel": "Rated {value} out of 5, {count}",
+        "starOption": "{n} out of 5",
+        "scale": {
+            "1": "Poor",
+            "2": "Fair",
+            "3": "Good",
+            "4": "Very good",
+            "5": "Excellent"
+        },
+        "outOf5": "out of 5",
+        "nStars": "{n} ★",
+        "none": "No reviews yet.",
+        "yourRating": "Your rating",
+        "yourText": "Your review",
+        "textHint": "Optional. What you liked and what other buyers should know.",
+        "pickRating": "Choose a rating from 1 to 5.",
+        "publish": "Post review",
+        "saveChanges": "Save changes",
+        "yours": "Your review",
+        "hiddenNotice": "The moderators hid this review: {reason}",
+        "makerReply": "The maker’s reply",
+        "edit": "Edit",
+        "delete": "Delete",
+        "confirmDelete": "Delete your review?",
+        "invite": "You have this one. How do you like it?",
+        "write": "Write a review",
+        "signIn": "Sign in",
+        "signInRest": "to review something you bought.",
+        "eligibility": {
+            "product": "You can review a product once it has been delivered.",
+            "course": "You can review a course once you have bought it.",
+            "workshop": "You can review a workshop once it has started."
+        },
+        "edited": "edited",
+        "more": "Show more reviews"
+    },
+    "community": {
+        "title": "Community",
+        "lead": "Process, sketches and new ideas — what makers share before a piece reaches the shop.",
+        "feedLabel": "Feed",
+        "feedAll": "All makers",
+        "feedFollowing": "Following",
+        "empty": "No posts yet.",
+        "emptyFollowing": "The makers you follow haven’t posted yet, or you don’t follow anyone yet.",
+        "findMakers": "Find makers",
+        "more": "Show more",
+        "back": "← All posts",
+        "notFound": "Post not found",
+        "postBy": "Post by {maker}",
+        "edited": "edited",
+        "hiddenNotice": "The moderators hid this post: {reason}",
+        "readMore": "Read more",
+        "photo": "Photo {n}",
+        "like": "Like",
+        "unlike": "Unlike",
+        "follow": "Follow",
+        "following": "Following",
+        "comments": "Comments",
+        "noComments": "No comments yet. Be the first!",
+        "author": "author",
+        "deleteComment": "Delete",
+        "confirmDeleteComment": "Delete this comment?",
+        "moreComments": "Show more comments",
+        "yourComment": "Your comment",
+        "send": "Send",
+        "signIn": "Sign in",
+        "signInRest": "to comment."
+    },
+    "studioReviews": {
+        "title": "Customer reviews",
+        "lead": "Everyone visiting the page sees your reply, and the buyer is notified.",
+        "filter": "Which reviews to show",
+        "unanswered": "Unanswered",
+        "all": "All",
+        "emptyUnanswered": "You’ve answered every review.",
+        "empty": "No reviews yet.",
+        "kind": {
+            "product": "product",
+            "course": "course",
+            "workshop": "workshop"
+        },
+        "noText": "Rating only, no text.",
+        "yourReply": "Your reply",
+        "replyLabel": "Reply to the buyer",
+        "replyHint": "Say thank you or explain what has changed. You can edit the reply later.",
+        "replyTooShort": "Write at least a few words.",
+        "send": "Post reply",
+        "reply": "Reply",
+        "editReply": "Edit reply",
+        "deleteReply": "Delete reply",
+        "confirmDeleteReply": "Delete your reply?",
+        "more": "Show more"
+    },
+    "studioPosts": {
+        "title": "Posts",
+        "lead": "Show your process, new work or an upcoming workshop. A post appears in the community at once, and your followers are notified.",
+        "new": "New post",
+        "yours": "Your posts",
+        "empty": "You haven’t posted anything yet.",
+        "editing": "Editing a post",
+        "edit": "Edit",
+        "delete": "Delete",
+        "confirmDelete": "Delete this post with its comments and photos?",
+        "published": "Post published.",
+        "saved": "Changes saved.",
+        "deleted": "Post deleted.",
+        "more": "Show more",
+        "body": "Text",
+        "bodyPlaceholder": "What are you working on?",
+        "bodyRequired": "Write the text of the post.",
+        "photos": "Photos (up to {max})",
+        "removePhoto": "Remove photo",
+        "addPhoto": "Add photos",
+        "link": "Link",
+        "linkHint": "Optional: a video, an article or your page.",
+        "product": "Product under the post",
+        "noProduct": "No product",
+        "save": "Save",
+        "publish": "Publish"
+    },
+    "following": {
+        "title": "Following",
+        "feed": "Following feed",
+        "empty": "You don’t follow anyone yet. Follow makers to see their new posts.",
+        "browse": "Browse makers",
+        "unfollow": "Unfollow"
+    },
+    "moderation": {
+        "reviewsTitle": "Review moderation",
+        "communityTitle": "Community moderation",
+        "status": "Status",
+        "what": "What to check",
+        "tabs": {
+            "published": "Published",
+            "visible": "Published",
+            "hidden": "Hidden"
+        },
+        "kinds": {
+            "posts": "Posts",
+            "comments": "Comments"
+        },
+        "empty": {
+            "published": "Nothing here yet.",
+            "visible": "Nothing here yet.",
+            "hidden": "Nothing is hidden."
+        },
+        "reason": "Reason",
+        "reasonHintReview": "The author will see it on their review.",
+        "reasonHintPost": "The maker will see it in their posts.",
+        "reasonTooShort": "Describe the reason (at least 5 characters).",
+        "hide": "Hide",
+        "restore": "Restore",
+        "reviewHidden": "Review hidden and removed from the rating.",
+        "reviewRestored": "Review restored.",
+        "postHidden": "Post hidden.",
+        "commentHidden": "Comment hidden.",
+        "restored": "Restored.",
+        "makerReply": "Maker’s reply:",
+        "hiddenBecause": "Hidden:",
+        "photos": "photos: {n}",
+        "underPost": "On the post:",
+        "more": "Show more"
+    },
+    "priceFilter": {
+        "title": "Price",
+        "currency": "Currency",
+        "from": "from",
+        "to": "to",
+        "fromN": "from {n}",
+        "toN": "to {n}",
+        "apply": "Apply",
+        "clear": "Clear price",
+        "notNumber": "Enter the price as a number, for example 25 or 25.50.",
+        "order": "The “from” price can’t be higher than “to”.",
+        "oneCurrency": "Prices aren’t converted: the filter shows listings in the chosen currency only."
     }
 }

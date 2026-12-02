@@ -21,6 +21,20 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('api', \App\Http\Middleware\EnsureAccountIsActive::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Rate limits (`throttle:*`) → 429 with a message in the interface language
+        $exceptions->render(function (\Illuminate\Http\Exceptions\ThrottleRequestsException $e, Request $request) {
+            if ($request->expectsJson()) {
+                // The limiter runs before SetLocaleFromHeader, so pick the language here
+                if ($request->headers->has('Accept-Language') && ($preferred = $request->getPreferredLanguage(\App\Support\Locales::SUPPORTED))) {
+                    app()->setLocale($preferred);
+                }
+                $seconds = (int) ($e->getHeaders()['Retry-After'] ?? 60);
+                $key = $request->is('api/v1/login') ? 'auth.throttle' : 'domain.rate_limited';
+
+                return response()->json(['message' => __($key, ['seconds' => $seconds])], 429, $e->getHeaders());
+            }
+        });
+
         // Domain rule violations (disallowed status transition, etc.) → 409 Conflict
         $exceptions->render(function (DomainException $e, Request $request) {
             if ($request->expectsJson()) {

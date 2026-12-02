@@ -33,6 +33,7 @@ export const i18n = createI18n({
 });
 
 export const t = i18n.global.t;
+export const te = i18n.global.te;
 
 /** Composition-mode global locale (typed loosely by vue-i18n) */
 const globalLocale = i18n.global.locale as unknown as Ref<Locale>;

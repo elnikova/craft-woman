@@ -6,6 +6,7 @@ import AppLogo from './AppLogo.vue';
 import LocaleSwitcher from './LocaleSwitcher.vue';
 import OrnamentBand from '@/components/ornament/OrnamentBand.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
+import NotificationBell from '@/components/notifications/NotificationBell.vue';
 import { useAuthStore } from '@/stores/auth';
 import { useCartStore } from '@/stores/cart';
 import { useFavoritesStore } from '@/stores/favorites';
@@ -22,7 +23,7 @@ const nav = computed(() => [
     { label: t('nav.products'), to: { name: 'catalog' } },
     { label: t('nav.courses'), to: { name: 'courses' } },
     { label: t('nav.workshops'), to: { name: 'workshops' } },
-    { label: t('nav.community'), to: { name: 'home', hash: '#community' } },
+    { label: t('nav.community'), to: { name: 'community' } },
 ]);
 
 async function logout() {
@@ -85,6 +86,7 @@ async function logout() {
                         <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
                     </svg>
                 </RouterLink>
+                <NotificationBell v-if="auth.isAuthenticated" />
                 <RouterLink
                     :to="{ name: 'cart' }"
                     :aria-label="cart.count ? t('nav.cartCount', { n: cart.count }) : t('nav.cart')"

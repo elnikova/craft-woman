@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import RatingBadge from '@/components/reviews/RatingBadge.vue';
+import FavoriteButton from '@/components/products/FavoriteButton.vue';
+import ReviewsSection from '@/components/reviews/ReviewsSection.vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -117,7 +120,11 @@ watch(() => props.slug, load, { immediate: true });
                         <span class="font-flair text-[56px] leading-none font-bold text-plum">{{ first.day }}</span>
                         <span class="pb-1.5 text-lg text-ink-soft">{{ first.month }}, {{ first.weekday }} · {{ first.time }}</span>
                     </div>
-                    <h1 class="font-flair m-0 text-[34px] leading-tight font-bold tracking-[-0.015em] text-plum md:text-[42px]" :lang="w.content_locale">{{ w.name }}</h1>
+                    <div class="flex items-start gap-4">
+                        <h1 class="font-flair m-0 flex-1 text-[34px] leading-tight font-bold tracking-[-0.015em] text-plum md:text-[42px]" :lang="w.content_locale">{{ w.name }}</h1>
+                        <FavoriteButton v-if="!w.is_owner" :uuid="w.uuid" :name="w.name" kind="workshop" size="lg" class="shrink-0" />
+                    </div>
+                    <RatingBadge :rating="w.rating" link />
                     <div class="flex flex-wrap gap-x-5 gap-y-1 text-[15px] text-ink-soft">
                         <span class="rounded-lg bg-white px-2.5 py-1 font-medium text-plum">{{ w.format === 'online' ? t('workshop.online') : t('workshop.offline') }}</span>
                         <span v-if="place" class="self-center">{{ place }}</span>
@@ -215,6 +222,9 @@ watch(() => props.slug, load, { immediate: true });
                     </div>
                 </RouterLink>
             </aside>
+        </div>
+        <div class="mx-auto max-w-[1280px] px-6 pb-20 md:px-8">
+            <ReviewsSection type="workshop" :uuid="w.uuid" />
         </div>
     </template>
 </template>

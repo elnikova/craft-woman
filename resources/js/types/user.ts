@@ -1,3 +1,4 @@
+import type { PriceRange } from './product';
 import type { MakerStatus } from './maker';
 
 /** Mirrors App\Enums\Role */
@@ -18,7 +19,6 @@ export interface User {
     gender: string | null;
     /** null when the user has no maker profile */
     maker_status: MakerStatus | null;
-    subscription_uuid: string | null;
     created_at: string;
     updated_at: string;
 }
@@ -46,7 +46,8 @@ export interface Wrapped<T> {
 /** Laravel paginate() inside JsonResource::collection */
 export interface Paginated<T> {
     data: T[];
-    meta: { current_page: number; last_page: number; per_page: number; total: number };
+    /** price_ranges: catalogs only (products, courses, workshops) */
+    meta: { current_page: number; last_page: number; per_page: number; total: number; price_ranges?: PriceRange[] };
 }
 
 /** Mirrors Modules\Identity\Presentation\Http\Resources\AdminUserResource */

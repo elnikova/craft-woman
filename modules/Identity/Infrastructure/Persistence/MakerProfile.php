@@ -57,6 +57,8 @@ class MakerProfile extends Model
     protected function casts(): array
     {
         return [
+            'rating_avg' => 'float',
+            'rating_count' => 'integer',
             'status' => MakerStatus::class,
             'follow_enabled' => 'boolean',
             'cod_enabled' => 'boolean',

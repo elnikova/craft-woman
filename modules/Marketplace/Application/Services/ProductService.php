@@ -2,6 +2,7 @@
 
 namespace Modules\Marketplace\Application\Services;
 
+use App\Events\ContentModerated;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -113,12 +114,17 @@ final class ProductService
         $product->published_at ??= now();
         $product->save();
 
+        ContentModerated::dispatch('product', $product->uuid, (string) $product->name, $product->maker_profile_uuid, ContentModerated::APPROVED);
+
         return $product;
     }
 
     public function reject(Product $product, string $note): Product
     {
-        return $this->setStatus($product, $product->status->transitionTo(ProductStatus::Rejected), $note);
+        $product = $this->setStatus($product, $product->status->transitionTo(ProductStatus::Rejected), $note);
+        ContentModerated::dispatch('product', $product->uuid, (string) $product->name, $product->maker_profile_uuid, ContentModerated::REJECTED, $note);
+
+        return $product;
     }
 
     public function archive(Product $product, ?string $note = null): Product

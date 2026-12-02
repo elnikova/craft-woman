@@ -5,6 +5,7 @@ import type { Product } from '@/types/product';
 import { formatPrice } from '@/utils/format';
 import ProductCover from './ProductCover.vue';
 import FavoriteButton from './FavoriteButton.vue';
+import RatingBadge from '@/components/reviews/RatingBadge.vue';
 
 const props = defineProps<{ product: Product }>();
 const { t } = useI18n();
@@ -40,6 +41,9 @@ const soldOut = computed(() => !props.product.is_digital && props.product.varian
         <RouterLink v-if="product.maker" :to="{ name: 'maker', params: { slug: product.maker.slug } }" class="text-sm text-ink-muted no-underline hover:text-plum">
             {{ product.maker.display_name }}
         </RouterLink>
-        <div class="text-lg font-bold text-plum">{{ priceLabel }}</div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-lg font-bold text-plum">{{ priceLabel }}</span>
+            <RatingBadge :rating="product.rating" class="!text-sm" />
+        </div>
     </article>
 </template>

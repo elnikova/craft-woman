@@ -22,6 +22,7 @@ class MakerProfileResource extends JsonResource
         return [
             'uuid' => $this->uuid,
             'slug' => $this->slug,
+            'rating' => ['average' => $this->rating_avg, 'count' => (int) $this->rating_count],
             'display_name' => $this->display_name,
             // Edit screens get the source text and translations; public pages show the reader's language even to the owner
             ...($private && $request->routeIs('me.*', 'admin.*')

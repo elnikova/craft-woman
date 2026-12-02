@@ -2,9 +2,12 @@
 
 namespace Modules\Marketplace\Infrastructure\Providers;
 
+use App\Events\RatingChanged;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Modules\Marketplace\Application\Listeners\StoreProductRating;
 use Modules\Marketplace\Application\Services\CategoryService;
 use Modules\Marketplace\Application\Services\InventoryService;
 use Modules\Marketplace\Application\Services\ProductMediaService;
@@ -26,6 +29,7 @@ class MarketplaceServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Event::listen(RatingChanged::class, StoreProductRating::class);
         $this->loadMigrationsFrom(__DIR__.'/../Persistence/Migrations');
 
         Gate::define('manage-catalog', [CatalogAdminPolicy::class, 'manage']);

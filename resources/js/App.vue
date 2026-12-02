@@ -4,19 +4,22 @@ import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '@/stores/auth';
 import { useCartStore } from '@/stores/cart';
 import { useFavoritesStore } from '@/stores/favorites';
+import { useNotificationsStore } from '@/stores/notifications';
 
 const auth = useAuthStore();
 const cart = useCartStore();
 const favorites = useFavoritesStore();
+const notifications = useNotificationsStore();
 const { locale } = useI18n();
 
-// Load the cart and favorites after the session check and whenever the user signs in or out
+// Load the cart, favorites and the notification counter after the session check and whenever the user signs in or out
 watch(
     () => [auth.checked, auth.user?.uuid] as const,
     ([checked]) => {
         if (!checked) return;
         cart.sync(auth.isAuthenticated);
         favorites.load(auth.isAuthenticated);
+        notifications.track(auth.isAuthenticated);
     },
     { immediate: true },
 );

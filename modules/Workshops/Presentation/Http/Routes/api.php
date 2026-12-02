@@ -5,6 +5,7 @@ use Modules\Workshops\Presentation\Http\Controllers\Admin\WorkshopReviewControll
 use Modules\Workshops\Presentation\Http\Controllers\BookingController;
 use Modules\Workshops\Presentation\Http\Controllers\Maker\MyWorkshopController;
 use Modules\Workshops\Presentation\Http\Controllers\WorkshopController;
+use Modules\Workshops\Presentation\Http\Controllers\WorkshopFavoriteController;
 
 // Prefix /api/v1 and the `api` middleware group are applied by WorkshopsServiceProvider.
 
@@ -12,6 +13,12 @@ Route::get('/workshops', [WorkshopController::class, 'index'])->name('workshops.
 Route::get('/workshops/{slug}', [WorkshopController::class, 'show'])->name('workshops.show');
 
 Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/me/favorites/workshops', [WorkshopFavoriteController::class, 'index'])->name('me.favorites.workshops.index');
+    Route::get('/me/favorites/workshops/ids', [WorkshopFavoriteController::class, 'ids'])->name('me.favorites.workshops.ids');
+    Route::middleware('throttle:60,1')->group(function () {
+        Route::put('/me/favorites/workshops/{workshop}', [WorkshopFavoriteController::class, 'store'])->name('me.favorites.workshops.store');
+        Route::delete('/me/favorites/workshops/{workshop}', [WorkshopFavoriteController::class, 'destroy'])->name('me.favorites.workshops.destroy');
+    });
     Route::get('/me/bookings', [BookingController::class, 'index'])->name('me.bookings.index');
 
     Route::prefix('me')->name('me.workshops.')->group(function () {

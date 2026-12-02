@@ -16,6 +16,9 @@ return [
     'enum' => 'Вибране значення поля «:attribute» недійсне.',
     'exists' => 'Вибране значення поля «:attribute» не знайдено.',
     'file' => 'Поле «:attribute» має бути файлом.',
+    'gte' => [
+        'numeric' => 'Значення «:attribute» має бути не меншим за «:value».',
+    ],
     'image' => 'Поле «:attribute» має бути зображенням.',
     'in' => 'Вибране значення поля «:attribute» недійсне.',
     'integer' => 'Поле «:attribute» має бути цілим числом.',
@@ -43,6 +46,7 @@ return [
     'regex' => 'Поле «:attribute» має некоректний формат.',
     'required' => 'Заповніть поле «:attribute».',
     'required_if' => 'Заповніть поле «:attribute».',
+    'required_with' => 'Заповніть поле «:attribute».',
     'size' => [
         'string' => 'Поле «:attribute» має містити :size символи.',
     ],
@@ -57,6 +61,8 @@ return [
         'password' => 'пароль',
         'current_password' => 'поточний пароль',
         'reason' => 'причина',
+        'price_min' => 'ціна від',
+        'price_max' => 'ціна до',
         'password_confirmation' => 'повтор пароля',
         'role' => 'роль',
         'display_name' => 'імʼя або назва майстерні',

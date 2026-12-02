@@ -3,6 +3,7 @@
 namespace Modules\Education\Presentation\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Support\PriceFilter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -34,6 +35,7 @@ class CourseController extends Controller
             'maker' => ['nullable', 'string', 'max:140'],
             'sort' => ['nullable', 'in:newest,price_asc,price_desc'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:48'],
+            ...PriceFilter::rules($request),
         ]);
 
         $query = Course::query()->published()->whereIn('maker_profile_uuid', $this->makers->approvedMakerUuidsQuery())->with('categories');
@@ -48,13 +50,19 @@ class CourseController extends Controller
         if ($slug = $request->string('maker')->toString()) {
             $query->where('maker_profile_uuid', $this->makers->findBySlug($slug)?->uuid);
         }
+        // Bounds for the price filter come from everything else the visitor chose
+        $ranges = PriceFilter::ranges(clone $query);
+        PriceFilter::apply($query, $request);
         match ($request->string('sort')->toString()) {
             'price_asc' => $query->orderBy('price_amount_minor'),
             'price_desc' => $query->orderByDesc('price_amount_minor'),
             default => $query->orderByDesc('published_at'),
         };
 
-        return response()->json($this->presenter->page($query->paginate($request->integer('per_page', 12) ?: 12)->withQueryString()));
+        $page = $this->presenter->page($query->paginate($request->integer('per_page', 12) ?: 12)->withQueryString());
+        $page['meta']['price_ranges'] = $ranges;
+
+        return response()->json($page);
     }
 
     public function show(Request $request, string $slug): JsonResponse

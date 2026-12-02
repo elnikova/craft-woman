@@ -2,11 +2,13 @@
 
 namespace Modules\Education\Infrastructure\Providers;
 
+use App\Events\RatingChanged;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Modules\Education\Application\Contracts\CourseCatalog;
 use Modules\Education\Application\Listeners\GrantCourseAccess;
+use Modules\Education\Application\Listeners\StoreCourseRating;
 use Modules\Education\Application\Services\CourseService;
 use Modules\Education\Application\Services\CurriculumService;
 use Modules\Education\Application\Services\EnrollmentService;
@@ -29,6 +31,7 @@ class EducationServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Event::listen(RatingChanged::class, StoreCourseRating::class);
         $this->loadMigrationsFrom(__DIR__.'/../Persistence/Migrations');
 
         Route::model('course', Course::class);

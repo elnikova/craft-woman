@@ -2,12 +2,17 @@
 
 namespace Modules\Workshops\Application\Services;
 
+use App\Events\ContentModerated;
+use App\Support\ImageSanitizer;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Modules\Identity\Application\Contracts\MakerSummary;
+use Modules\Workshops\Application\Events\WorkshopCancelled;
+use Modules\Workshops\Application\Events\WorkshopRescheduled;
+use Modules\Workshops\Application\Events\WorkshopStartsSoon;
 use Modules\Workshops\Domain\BookingStatus;
 use Modules\Workshops\Domain\Exceptions\WorkshopRuleViolation;
 use Modules\Workshops\Domain\WorkshopFormat;
@@ -73,7 +78,7 @@ final class WorkshopService
     {
         $this->assertEditable($workshop);
         $old = $workshop->cover_path;
-        $workshop->cover_path = $file->store("workshop-covers/{$workshop->uuid}", 'public');
+        $workshop->cover_path = ImageSanitizer::store($file, "workshop-covers/{$workshop->uuid}", 'public');
         $workshop->save();
         if ($old) {
             Storage::disk('public')->delete($old);
@@ -95,7 +100,15 @@ final class WorkshopService
     {
         $this->assertEditable($session->workshop);
         [$start, $end] = $this->times($session->workshop, $startsAt, $endsAt);
-        $session->update(['starts_at' => $start, 'ends_at' => $end]);
+        $moved = ! $start->equalTo($session->starts_at);
+        // A moved session gets a fresh reminder
+        $session->update(['starts_at' => $start, 'ends_at' => $end, 'reminder_sent_at' => $moved ? null : $session->reminder_sent_at]);
+
+        $workshop = $session->workshop;
+        $participants = $workshop->bookings()->whereIn('status', BookingStatus::holding())->distinct()->pluck('user_uuid')->all();
+        if ($moved && $participants !== []) {
+            WorkshopRescheduled::dispatch((string) $workshop->name, $workshop->slug, $start->toIso8601String(), $workshop->timezone, $participants);
+        }
 
         return $session;
     }
@@ -147,12 +160,17 @@ final class WorkshopService
         $workshop->published_at ??= now();
         $workshop->save();
 
+        ContentModerated::dispatch('workshop', $workshop->uuid, (string) $workshop->name, $workshop->maker_profile_uuid, ContentModerated::APPROVED);
+
         return $workshop;
     }
 
     public function reject(Workshop $workshop, string $note): Workshop
     {
-        return $this->setStatus($workshop, $workshop->status->transitionTo(WorkshopStatus::Rejected), $note);
+        $workshop = $this->setStatus($workshop, $workshop->status->transitionTo(WorkshopStatus::Rejected), $note);
+        ContentModerated::dispatch('workshop', $workshop->uuid, (string) $workshop->name, $workshop->maker_profile_uuid, ContentModerated::REJECTED, $note);
+
+        return $workshop;
     }
 
     /** Off sale; existing participants keep their seats. */
@@ -175,11 +193,45 @@ final class WorkshopService
             $workshop->cancelled_at = now();
             $workshop->save();
 
-            $workshop->bookings()->whereIn('status', BookingStatus::holding())
-                ->update(['status' => BookingStatus::Cancelled, 'cancelled_at' => now(), 'cancel_reason' => mb_substr($reason, 0, 500)]);
+            $holding = $workshop->bookings()->whereIn('status', BookingStatus::holding());
+            $participants = (clone $holding)->distinct()->pluck('user_uuid')->all();
+            $holding->update(['status' => BookingStatus::Cancelled, 'cancelled_at' => now(), 'cancel_reason' => mb_substr($reason, 0, 500)]);
+
+            if ($participants !== []) {
+                DB::afterCommit(fn () => WorkshopCancelled::dispatch((string) $workshop->name, $workshop->slug, $reason, $participants));
+            }
 
             return $workshop;
         });
+    }
+
+    /**
+     * Remind confirmed participants about sessions starting within the next 24 hours. Each session once.
+     *
+     * @return int how many sessions were announced
+     */
+    public function sendReminders(): int
+    {
+        $count = 0;
+        WorkshopSession::query()
+            ->whereNull('reminder_sent_at')
+            ->where('starts_at', '>', now())
+            ->where('starts_at', '<=', now()->addDay())
+            ->whereHas('workshop', fn ($q) => $q->whereIn('status', [WorkshopStatus::Published, WorkshopStatus::Archived]))
+            ->with('workshop')
+            ->orderBy('starts_at')
+            ->get()
+            ->each(function (WorkshopSession $session) use (&$count) {
+                $claimed = WorkshopSession::query()->whereKey($session->getKey())->whereNull('reminder_sent_at')->update(['reminder_sent_at' => now()]);
+                $workshop = $session->workshop;
+                $participants = $workshop->bookings()->where('status', BookingStatus::Confirmed)->distinct()->pluck('user_uuid')->all();
+                if ($claimed === 1 && $participants !== []) {
+                    WorkshopStartsSoon::dispatch((string) $workshop->name, $workshop->slug, $session->starts_at->toIso8601String(), $workshop->timezone, $participants);
+                    $count++;
+                }
+            });
+
+        return $count;
     }
 
     public function delete(Workshop $workshop): void

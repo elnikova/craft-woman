@@ -5,6 +5,9 @@
 #   docker compose exec app php artisan test
 #   docker compose down           stop (data stays in volumes)
 #
+# Services: web (nginx), app (PHP-FPM), scheduler (php artisan schedule:work), queue (php artisan queue:work),
+#           mailpit (sent e-mails: http://localhost:8025), db (PostgreSQL), vite
+#
 # Herd keeps working side by side: Docker uses its own ports and its own PostgreSQL.
 # Details: docs/06-development/docker.md
 
@@ -20,6 +23,10 @@ x-app-env: &app-env
   DB_PASSWORD: secret
   SANCTUM_STATEFUL_DOMAINS: localhost:8080,127.0.0.1:8080
   SESSION_DOMAIN: "null"
+  # Every e-mail lands in Mailpit instead of a real inbox
+  MAIL_MAILER: smtp
+  MAIL_HOST: mailpit
+  MAIL_PORT: "1025"
 
 services:
   db:
@@ -42,6 +49,7 @@ services:
 
   app:
     build: ./docker/php
+    image: craft-woman-app
     environment: *app-env
     volumes:
       - .:/var/www/html
@@ -52,6 +60,34 @@ services:
     # Install PHP dependencies on the first start; an optimized class map saves thousands of
     # file lookups per request on the Windows mount (new classes still load through PSR-4)
     command: sh -c "[ -f vendor/autoload.php ] || composer install --no-interaction; composer dump-autoload --optimize --no-scripts --quiet; php-fpm"
+
+  # Runs scheduled commands (orders:expire-unpaid every five minutes)
+  scheduler:
+    image: craft-woman-app
+    environment: *app-env
+    volumes:
+      - .:/var/www/html
+      - vendor:/var/www/html/vendor
+    depends_on:
+      - app
+    # Wait until the app container has installed vendor/
+    command: sh -c "until [ -f vendor/autoload.php ]; do sleep 3; done; php artisan schedule:work"
+
+  # Sends queued jobs: notification e-mails
+  queue:
+    image: craft-woman-app
+    environment: *app-env
+    volumes:
+      - .:/var/www/html
+      - vendor:/var/www/html/vendor
+    depends_on:
+      - app
+    command: sh -c "until [ -f vendor/autoload.php ]; do sleep 3; done; php artisan queue:work --tries=3 --backoff=30"
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "8025:8025"   # web inbox
 
   web:
     image: nginx:1.27-alpine

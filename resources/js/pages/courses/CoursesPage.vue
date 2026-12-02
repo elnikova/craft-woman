@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import CourseCard from '@/components/courses/CourseCard.vue';
 import OrnamentBand from '@/components/ornament/OrnamentBand.vue';
+import PriceFilter from '@/components/catalog/PriceFilter.vue';
 import { coursesApi } from '@/api/courses';
 import { toApiError } from '@/api/http';
 import type { CourseCard as Course } from '@/types/course';
+import type { PriceQuery, PriceRange } from '@/types/product';
+import { hasPrice, priceQuery, readPrice } from '@/utils/priceFilter';
 import { plural } from '@/utils/format';
 
 const { t } = useI18n();
@@ -15,6 +18,9 @@ const route = useRoute();
 const router = useRouter();
 
 const query = ref(typeof route.query.q === 'string' ? route.query.q : '');
+const price = ref<PriceQuery>(readPrice(route.query));
+const priceRanges = ref<PriceRange[]>([]);
+const filtered = computed(() => !!query.value.trim() || hasPrice(price.value));
 const courses = ref<Course[]>([]);
 const page = ref(1);
 const lastPage = ref(1);
@@ -26,7 +32,8 @@ async function load(p = 1) {
     loading.value = true;
     error.value = '';
     try {
-        const res = await coursesApi.list({ q: query.value.trim() || undefined, page: p });
+        const res = await coursesApi.list({ q: query.value.trim() || undefined, ...price.value, page: p });
+        priceRanges.value = res.meta.price_ranges ?? [];
         courses.value = p === 1 ? res.data : [...courses.value, ...res.data];
         page.value = res.meta.current_page;
         lastPage.value = res.meta.last_page;
@@ -39,8 +46,20 @@ async function load(p = 1) {
 }
 
 function search() {
-    void router.replace({ query: query.value.trim() ? { q: query.value.trim() } : {} });
+    const q: Record<string, string | undefined> = { q: query.value.trim() || undefined, ...priceQuery(price.value) };
+    void router.replace({ query: Object.fromEntries(Object.entries(q).filter(([, v]) => v)) });
     void load();
+}
+
+function setPrice(value: PriceQuery) {
+    price.value = value;
+    search();
+}
+
+function clearAll() {
+    query.value = '';
+    price.value = {};
+    search();
 }
 
 onMounted(() => load());
@@ -68,6 +87,7 @@ onMounted(() => load());
         </section>
 
         <div class="mx-auto max-w-[1280px] px-6 py-10 md:px-8" aria-live="polite" :aria-busy="loading">
+            <PriceFilter :ranges="priceRanges" :value="price" inline class="mb-8" @apply="setPrice" />
             <div v-if="loading && courses.length === 0" class="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-6" :aria-label="t('common.loading')">
                 <div v-for="i in 3" :key="i" class="h-[360px] animate-pulse rounded-[20px] bg-lavender-50" />
             </div>
@@ -79,8 +99,8 @@ onMounted(() => load());
 
             <div v-else-if="courses.length === 0" class="flex flex-col items-start gap-3 py-8">
                 <h2 class="font-flair m-0 text-2xl font-bold text-plum">{{ t('courses.emptyTitle') }}</h2>
-                <p class="m-0 text-ink-muted">{{ query ? t('courses.emptyFiltered') : t('courses.emptyAll') }}</p>
-                <BaseButton v-if="query" variant="secondary" @click="query = ''; search()">{{ t('courses.clear') }}</BaseButton>
+                <p class="m-0 text-ink-muted">{{ filtered ? t('courses.emptyFiltered') : t('courses.emptyAll') }}</p>
+                <BaseButton v-if="filtered" variant="secondary" @click="clearAll">{{ t('courses.clear') }}</BaseButton>
             </div>
 
             <template v-else>

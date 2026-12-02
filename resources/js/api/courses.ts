@@ -1,3 +1,4 @@
+import type { PriceQuery } from '@/types/product';
 import { http } from './http';
 import type {
     CertificateView,
@@ -17,7 +18,7 @@ const unwrap = <T>(p: Promise<{ data: Wrapped<T> }>) => p.then((r) => r.data.dat
 type Progress = CourseProgress & { completed_at: string | null };
 
 export const coursesApi = {
-    async list(params: { q?: string; category?: string; maker?: string; sort?: string; page?: number; per_page?: number } = {}): Promise<Paginated<CourseCard>> {
+    async list(params: { q?: string; category?: string; maker?: string; sort?: string; page?: number; per_page?: number } & PriceQuery = {}): Promise<Paginated<CourseCard>> {
         const { data } = await http.get<Paginated<CourseCard>>('/courses', { params });
         return data;
     },

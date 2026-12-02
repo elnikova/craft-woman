@@ -46,6 +46,8 @@ class Workshop extends Model
     protected function casts(): array
     {
         return [
+            'rating_avg' => 'float',
+            'rating_count' => 'integer',
             'status' => WorkshopStatus::class,
             'format' => WorkshopFormat::class,
             'price_amount_minor' => 'integer',

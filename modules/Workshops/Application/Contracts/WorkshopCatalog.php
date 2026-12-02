@@ -2,7 +2,7 @@
 
 namespace Modules\Workshops\Application\Contracts;
 
-/** Workshops' interface for Orders: read lines, hold seats at checkout, confirm or release them. */
+/** Workshops' interface for Orders (lines, seats) and Reviews (attendance). */
 interface WorkshopCatalog
 {
     public function line(string $workshopUuid): ?WorkshopLine;
@@ -21,4 +21,7 @@ interface WorkshopCatalog
 
     /** @param list<string> $orderItemUuids */
     public function release(array $orderItemUuids, string $reason): void;
+
+    /** A confirmed seat on a workshop whose first session has already started. */
+    public function hasAttended(string $userUuid, string $workshopUuid): bool;
 }

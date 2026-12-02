@@ -45,6 +45,7 @@ class CheckoutController extends Controller
                 'has_physical' => $g['has_physical'],
                 'is_international' => $g['is_international'],
             ], $quote['groups']),
+            'payment_timeout_hours' => CheckoutService::paymentTimeoutHours(),
             'payment_methods' => collect($quote['payment_methods'])->map(fn (array $reasons, string $method) => [
                 'method' => $method,
                 'available' => $reasons === [],

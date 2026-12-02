@@ -4,6 +4,7 @@ namespace Modules\Orders\Infrastructure\Persistence;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** Immutable purchase-time snapshot (schema §7.5). */
 class OrderItem extends Model
@@ -28,6 +29,11 @@ class OrderItem extends Model
     }
 
     /** Digital product (downloadable file) */
+    public function group(): BelongsTo
+    {
+        return $this->belongsTo(OrderGroup::class, 'order_group_uuid');
+    }
+
     public function isDigital(): bool
     {
         return ($this->metadata['type'] ?? null) === 'digital';

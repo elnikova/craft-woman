@@ -6,9 +6,13 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import MakerStatusBadge from '@/components/makers/MakerStatusBadge.vue';
 import { makersApi } from '@/api/makers';
+import { ordersApi } from '@/api/orders';
 import type { IconName } from '@/config/accountNav';
 import { useAuthStore } from '@/stores/auth';
 import type { MakerProfile } from '@/types/maker';
+import type { Order } from '@/types/order';
+import { formatPrice } from '@/utils/format';
+import { deadlineOf, formatDeadline, useNow } from '@/utils/paymentDeadline';
 
 const auth = useAuthStore();
 const { t } = useI18n();
@@ -20,7 +24,21 @@ const isMaker = computed(() => !isAdmin.value && (auth.user?.role === 'master' |
 const pendingMakers = ref<number | null>(null);
 const myProfile = ref<MakerProfile | null>(null);
 
+/** Unpaid online orders that will be cancelled automatically — reminded on every visit */
+const recentOrders = ref<Order[]>([]);
+const now = useNow();
+const unpaid = computed(() =>
+    recentOrders.value
+        .map((o) => ({ order: o, deadline: deadlineOf(o, now.value) }))
+        .filter((x) => x.deadline && !x.deadline.passed)
+        .sort((a, b) => a.deadline!.msLeft - b.deadline!.msLeft),
+);
+
 onMounted(async () => {
+    ordersApi
+        .mine(1)
+        .then((res) => (recentOrders.value = res.data))
+        .catch(() => (recentOrders.value = []));
     try {
         if (isAdmin.value) pendingMakers.value = (await makersApi.reviewQueue('pending_review')).meta.total;
         if (isMaker.value) myProfile.value = await makersApi.mine();
@@ -65,6 +83,25 @@ const buyerCards = computed<Card[]>(() => [
         <h1 class="font-flair m-0 text-[36px] leading-tight font-bold tracking-[-0.015em] text-plum md:text-[44px]">
             {{ t('accountHome.greeting', { name: firstName }) }}
         </h1>
+
+        <section v-if="unpaid.length" class="mt-6 rounded-card border border-notice-ink/20 bg-notice-bg p-5 text-notice-ink" aria-labelledby="unpaid-title">
+            <h2 id="unpaid-title" class="m-0 text-lg font-semibold">{{ t('accountHome.unpaidTitle') }}</h2>
+            <p class="mt-1 mb-0 text-[15px]">{{ t('accountHome.unpaidText') }}</p>
+            <ul class="mt-3 mb-0 flex list-none flex-col gap-2 p-0">
+                <li v-for="{ order, deadline } in unpaid" :key="order.uuid">
+                    <RouterLink
+                        :to="{ name: 'account-order', params: { number: order.order_number } }"
+                        class="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[10px] bg-white px-4 py-3 text-ink no-underline hover:ring-2 hover:ring-plum/30"
+                    >
+                        <span class="font-semibold text-plum">{{ t('orders.number', { number: order.order_number }) }}</span>
+                        <span>{{ formatPrice(order.total.amount_minor, order.total.currency) }}</span>
+                        <span class="ml-auto text-sm font-semibold" :class="deadline!.urgent ? 'text-kalyna' : 'text-notice-ink'">
+                            {{ t('orders.payBy', { time: formatDeadline(deadline!.due) }) }}
+                        </span>
+                    </RouterLink>
+                </li>
+            </ul>
+        </section>
 
         <!-- Administrator -->
         <div v-if="isAdmin" class="mt-8 grid gap-5 md:grid-cols-2">

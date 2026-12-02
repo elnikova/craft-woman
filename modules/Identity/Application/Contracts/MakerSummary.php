@@ -18,6 +18,7 @@ final readonly class MakerSummary
         public string $deliveryCurrency = 'EUR',
         public int $deliveryDomesticMinor = 0,
         public ?int $deliveryInternationalMinor = null,
+        public bool $followEnabled = true,
     ) {}
 
     /** @return array<string, mixed> */

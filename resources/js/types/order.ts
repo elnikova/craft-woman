@@ -64,6 +64,8 @@ export interface Quote {
         has_physical: boolean;
         is_international: boolean;
     }[];
+    /** How long an online order may stay unpaid before it is cancelled */
+    payment_timeout_hours: number;
     payment_methods: { method: PaymentMethod; available: boolean; reasons: string[] }[];
 }
 
@@ -138,6 +140,10 @@ export interface Order {
     billing_email: string;
     placed_at: string;
     paid_at: string | null;
+    /** Unpaid online orders are cancelled automatically at this moment */
+    payment_due_at: string | null;
+    /** Set when the order was cancelled because it wasn't paid in time */
+    expired_at: string | null;
     groups: OrderGroup[];
 }
 

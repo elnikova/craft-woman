@@ -149,7 +149,10 @@ onMounted(loadQuote);
                         <input v-model="payment" type="radio" name="payment" :value="m.method" :disabled="!m.available" class="mt-1 h-5 w-5 accent-plum" />
                         <span>
                             <span class="block font-semibold text-ink">{{ PAYMENT_LABELS[m.method] }}</span>
-                            <span v-if="m.method === 'online'" class="block text-sm text-ink-muted">{{ t('checkout.onlineHint') }}</span>
+                            <span v-if="m.method === 'online'" class="block text-sm text-ink-muted">
+                                {{ t('checkout.onlineHint') }}
+                                <template v-if="quote?.payment_timeout_hours">{{ t('checkout.paymentWindow', { hours: plural(quote.payment_timeout_hours, 'hours') }) }}</template>
+                            </span>
                             <span v-else-if="m.available" class="block text-sm text-ink-muted">{{ t('checkout.codHint') }}</span>
                             <span v-else class="block text-sm text-ink-muted">{{ t('checkout.unavailable', { reasons: m.reasons.join('; ') }) }}</span>
                         </span>

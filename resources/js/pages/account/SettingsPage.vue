@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { LOCALES, type Locale } from '@/i18n';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BaseInput from '@/components/ui/BaseInput.vue';
+import NotificationPreferences from '@/components/notifications/NotificationPreferences.vue';
 import { accountApi } from '@/api/account';
 import { toApiError, type FieldErrors } from '@/api/http';
 import { useAuthStore } from '@/stores/auth';
@@ -159,6 +160,8 @@ async function savePassword() {
                 </div>
             </form>
         </section>
+
+        <NotificationPreferences />
 
         <section class="mt-6 rounded-card bg-lavender-50 p-6" aria-labelledby="account-title">
             <h2 id="account-title" class="m-0 text-xl font-bold text-plum">{{ t('settings.account') }}</h2>

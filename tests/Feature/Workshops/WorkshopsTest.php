@@ -14,14 +14,6 @@ beforeEach(function () {
     $this->buyer = User::factory()->create(['role' => Role::Buyer]);
 });
 
-/** Switch the signed-in user; the cached guards would otherwise keep the previous one */
-function signIn(object $test, User $user): object
-{
-    app('auth')->forgetGuards();
-
-    return $test->actingAs($user);
-}
-
 function checkoutWorkshop(object $test, User $user, Workshop $w, int $seats = 1, bool $pay = true): string
 {
     signIn($test, $user)->postJson('/api/v1/cart/items', ['workshop_uuid' => $w->uuid, 'quantity' => $seats])->assertCreated();
