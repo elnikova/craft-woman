@@ -28,7 +28,11 @@ class OrderItem extends Model
         ];
     }
 
-    /** Digital product (downloadable file) */
+    /**
+     * Digital product (downloadable file)
+     *
+     * @return BelongsTo<OrderGroup, $this>
+     */
     public function group(): BelongsTo
     {
         return $this->belongsTo(OrderGroup::class, 'order_group_uuid');

@@ -31,16 +31,19 @@ class OrderGroup extends Model
         ];
     }
 
+    /** @return BelongsTo<Order, $this> */
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class, 'order_uuid');
     }
 
+    /** @return HasMany<OrderItem, $this> */
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class, 'order_group_uuid')->orderBy('created_at');
     }
 
+    /** @return HasOne<Delivery, $this> */
     public function delivery(): HasOne
     {
         return $this->hasOne(Delivery::class, 'order_group_uuid');

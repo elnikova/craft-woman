@@ -46,7 +46,7 @@ onMounted(load);
 
         <ul v-else class="mt-8 mb-0 flex list-none flex-col gap-4 p-0">
             <li v-for="i in items" :key="i.course.uuid" class="flex flex-wrap items-center gap-5 rounded-card border border-line bg-white p-4">
-                <ProductCover :uuid="i.course.uuid" :name="i.course.name" :src="i.course.cover_url" ratio="wide" class="!w-44 shrink-0" />
+                <ProductCover :uuid="i.course.uuid" :name="i.course.name" :src="i.course.cover_thumb_url ?? i.course.cover_url" ratio="wide" class="!w-44 shrink-0" />
                 <div class="min-w-0 flex-[1_1_260px]">
                     <RouterLink :to="{ name: 'course', params: { slug: i.course.slug } }" class="text-lg font-semibold text-plum no-underline hover:underline" :lang="i.course.content_locale">
                         {{ i.course.name }}

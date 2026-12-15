@@ -5,7 +5,6 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Laravel\Sanctum\PersonalAccessToken;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -24,9 +23,9 @@ class EnsureAccountIsActive
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
             }
-            $token = $user->currentAccessToken();
-            if ($token instanceof PersonalAccessToken) {
-                $token->delete();
+            // A bearer token is a stored personal access token; session sign-ins have nothing to delete
+            if ($request->bearerToken() !== null) {
+                $user->currentAccessToken()->delete();
             }
 
             return response()->json(['message' => __('auth.blocked'), 'code' => 'account_blocked'], 403);

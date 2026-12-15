@@ -3,6 +3,7 @@
 namespace Modules\Marketplace\Presentation\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Support\Search;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Modules\Marketplace\Infrastructure\Persistence\Category;
@@ -28,11 +29,11 @@ class CatalogTaxonomyController extends Controller
 
     public function tags(Request $request): AnonymousResourceCollection
     {
-        $term = mb_strtolower(trim($request->string('q')->toString()));
+        $term = trim($request->string('q')->toString());
 
         return TagResource::collection(
             Tag::query()
-                ->when($term !== '', fn ($q) => $q->whereLike('name', "{$term}%"))
+                ->when($term !== '', fn ($q) => Search::where($q, ['name'], $term, Search::PREFIX))
                 ->orderBy('name')
                 ->limit(20)
                 ->get()

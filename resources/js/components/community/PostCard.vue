@@ -85,7 +85,7 @@ async function toggleLike() {
             <img
                 v-for="(img, i) in full ? post.images : post.images.slice(0, 4)"
                 :key="img.uuid"
-                :src="img.url"
+                :src="full ? img.url : (img.thumb_url ?? img.url)"
                 :alt="t('community.photo', { n: i + 1 })"
                 loading="lazy"
                 class="aspect-[4/3] w-full rounded-[14px] bg-lavender-50 object-cover"

@@ -2,6 +2,8 @@
 
 namespace Modules\Identity\Application\Contracts;
 
+use Illuminate\Database\Query\Builder;
+
 /**
  * Identity's public read interface for other modules (module-architecture.md §2.5:
  * no direct cross-module Eloquent access).
@@ -17,7 +19,7 @@ interface MakerDirectory
      * Subquery selecting UUIDs of approved Makers, for `whereIn('maker_profile_uuid', …)`.
      * Lets other modules hide content of suspended Makers without touching Identity tables.
      */
-    public function approvedMakerUuidsQuery(): \Illuminate\Database\Query\Builder;
+    public function approvedMakerUuidsQuery(): Builder;
 
     /**
      * @param  list<string>  $makerUuids

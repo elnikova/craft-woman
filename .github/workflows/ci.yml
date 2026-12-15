@@ -1,0 +1,112 @@
+# Every push and pull request: the same checks as `.\dev check`, on the same engines as Docker
+# (PHP 8.3, PostgreSQL, Node 22), plus static analysis, dependency audits and a production build.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: craft_woman_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      NBU_FETCH_ON_SEED: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_pgsql, pgsql, intl, zip, gd, exif, bcmath
+          coverage: none
+
+      - name: Cache Composer packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache/files
+          key: composer-${{ hashFiles('composer.lock') }}
+
+      - run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Pint
+        run: vendor/bin/pint --test
+
+      - name: Larastan
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
+      - name: Tests (PostgreSQL)
+        run: php artisan test --compact
+
+      - name: Migrations and seeders run from scratch
+        run: php artisan migrate:fresh --seed --force
+        env:
+          DB_DATABASE: craft_woman_test
+
+      # Some response fields are still untyped (presenters return plain arrays); they show as "any"
+      - name: OpenAPI spec
+        run: php artisan scramble:export
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openapi
+          path: docs/05-api/openapi.json
+
+      - name: Dependency audit
+        run: composer audit
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --no-fund
+
+      - name: Type-check
+        run: npm run type-check
+
+      - name: Translations
+        run: npm run i18n:check
+
+      - name: Tests
+        run: npm test
+
+      - name: Production build
+        run: npx vite build
+
+      - name: Dependency audit
+        run: npm audit --omit=dev --audit-level=high

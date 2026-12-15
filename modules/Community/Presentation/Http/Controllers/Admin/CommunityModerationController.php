@@ -56,14 +56,14 @@ class CommunityModerationController extends Controller
     {
         $comment = $this->engagement->hideComment($comment, $this->reason($request));
 
-        return response()->json(['data' => $this->presenter->comments([$comment->load('author:uuid,name')], $request->user(), moderation: true)->first()]);
+        return response()->json(['data' => $this->presenter->comments([$comment->load('author:uuid,name')], $request->user(), moderation: true)[0]]);
     }
 
     public function restoreComment(Request $request, PostComment $comment): JsonResponse
     {
         $comment = $this->engagement->restoreComment($comment);
 
-        return response()->json(['data' => $this->presenter->comments([$comment->load('author:uuid,name')], $request->user(), moderation: true)->first()]);
+        return response()->json(['data' => $this->presenter->comments([$comment->load('author:uuid,name')], $request->user(), moderation: true)[0]]);
     }
 
     private function reason(Request $request): string

@@ -10,11 +10,13 @@ use Modules\Community\Application\Services\PostService;
 use Modules\Community\Infrastructure\Persistence\Post;
 use Modules\Community\Infrastructure\Persistence\PostImage;
 use Modules\Community\Presentation\Http\Resources\CommunityPresenter;
+use Modules\Identity\Application\Contracts\MakerSummary;
 
 /** The signed-in Maker's posts (/me/posts). */
 class MyPostController extends Controller
 {
-    private const IMAGE_RULES = ['image', 'mimes:jpg,jpeg,png,webp', 'max:8192'];
+    // Public so the OpenAPI generator (Scramble) can read the rules
+    public const IMAGE_RULES = ['image', 'mimes:jpg,jpeg,png,webp', 'max:8192'];
 
     public function __construct(
         private readonly PostService $posts,
@@ -93,7 +95,7 @@ class MyPostController extends Controller
         ];
     }
 
-    private function own(Request $request, Post $post): \Modules\Identity\Application\Contracts\MakerSummary
+    private function own(Request $request, Post $post): MakerSummary
     {
         $maker = $this->posts->makerOf($request->user());
         abort_unless($post->maker_profile_uuid === $maker->uuid, 404);

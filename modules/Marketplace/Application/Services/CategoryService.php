@@ -12,7 +12,7 @@ use Modules\Marketplace\Infrastructure\Persistence\Category;
  */
 final class CategoryService
 {
-    /** @param array{name: string, parent_uuid?: ?string, description?: ?string, sort_order?: int, is_visible?: bool} $data */
+    /** @param array{name: string, parent_uuid?: ?string, description?: ?string, sort_order?: int, is_visible?: bool, translations?: ?array<string, mixed>} $data */
     public function create(array $data): Category
     {
         $this->assertParentAllowed(null, $data['parent_uuid'] ?? null);
@@ -30,7 +30,7 @@ final class CategoryService
         return $category;
     }
 
-    /** @param array{name?: string, parent_uuid?: ?string, description?: ?string, sort_order?: int, is_visible?: bool} $data */
+    /** @param array{name?: string, parent_uuid?: ?string, description?: ?string, sort_order?: int, is_visible?: bool, translations?: ?array<string, mixed>} $data */
     public function update(Category $category, array $data): Category
     {
         if (array_key_exists('parent_uuid', $data)) {

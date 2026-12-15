@@ -31,7 +31,7 @@ trait HasTranslations
     /** @return list<string> */
     public function translatableFields(): array
     {
-        return $this->translatable ?? [];
+        return $this->translatable;
     }
 
     public function sourceLocale(): string
@@ -83,7 +83,7 @@ trait HasTranslations
     /**
      * Keep only supported, non-source locales and known fields; drop empty values.
      *
-     * @param  array<string, array<string, mixed>>|null  $translations
+     * @param  array<string, mixed>|null  $translations  as sent by a client: anything may be in it
      * @return array<string, array<string, string>>
      */
     public function cleanTranslations(?array $translations, ?string $sourceLocale = null): array

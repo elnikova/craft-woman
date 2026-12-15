@@ -2,7 +2,7 @@
 
 namespace Modules\Workshops\Presentation\Http\Resources;
 
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Modules\Identity\Application\Contracts\MakerDirectory;
 use Modules\Workshops\Domain\BookingStatus;
 use Modules\Workshops\Infrastructure\Persistence\Workshop;
@@ -31,6 +31,7 @@ final class WorkshopPresenter
             'rating' => ['average' => $w->rating_avg, 'count' => $w->rating_count],
             ...$w->localized(),
             'cover_url' => $w->coverUrl(),
+            'cover_thumb_url' => $w->coverThumbUrl(),
             'price' => ['amount_minor' => $w->price_amount_minor, 'currency' => $w->currency],
             'format' => $w->format->value,
             'timezone' => $w->timezone,
@@ -44,19 +45,22 @@ final class WorkshopPresenter
             'is_bookable' => $w->isBookable(),
             'has_ended' => $w->hasEnded(),
             'category' => $category ? ['uuid' => $category->uuid, 'name' => $category->translate('name'), 'slug' => $category->slug] : null,
-            'maker' => $maker ?? $this->makers->summaries([$w->maker_profile_uuid])[$w->maker_profile_uuid]?->toArray(),
+            'maker' => $maker ?? ($this->makers->summaries([$w->maker_profile_uuid])[$w->maker_profile_uuid] ?? null)?->toArray(),
             'published_at' => $w->published_at,
         ];
     }
 
-    /** @return array{data: list<array<string, mixed>>, meta: array<string, int>} */
+    /**
+     * @param  LengthAwarePaginator<int, Workshop>  $page
+     * @return array{data: list<array<string, mixed>>, meta: array<string, int>}
+     */
     public function page(LengthAwarePaginator $page, ?callable $extra = null): array
     {
         $makers = $this->makers->summaries($page->getCollection()->pluck('maker_profile_uuid')->unique()->values()->all());
 
         return [
             'data' => $page->getCollection()->map(fn (Workshop $w) => [
-                ...$this->card($w, $makers[$w->maker_profile_uuid]?->toArray()),
+                ...$this->card($w, ($makers[$w->maker_profile_uuid] ?? null)?->toArray()),
                 ...($extra ? $extra($w) : []),
             ])->values()->all(),
             'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'per_page' => $page->perPage(), 'total' => $page->total()],

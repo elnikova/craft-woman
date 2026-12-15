@@ -2,6 +2,7 @@
 
 use App\Enums\Role;
 use App\Models\User;
+use Illuminate\Support\Facades\Storage;
 use Modules\Identity\Infrastructure\Persistence\MakerProfile;
 use Modules\Marketplace\Infrastructure\Persistence\Product;
 use Modules\Orders\Infrastructure\Persistence\Order;
@@ -254,8 +255,8 @@ test('admins see all orders, others cannot', function () {
 });
 
 test('digital files can be downloaded only after payment', function () {
-    \Illuminate\Support\Facades\Storage::fake('local');
-    \Illuminate\Support\Facades\Storage::disk('local')->put('product-files/p/maky.pdf', 'PDF');
+    Storage::fake('local');
+    Storage::disk('local')->put('product-files/p/maky.pdf', 'PDF');
     $file = $this->pattern->files()->create([
         'file_name' => 'maky.pdf', 'storage_disk' => 'local', 'storage_path' => 'product-files/p/maky.pdf', 'mime_type' => 'application/pdf', 'file_size' => 3,
     ]);

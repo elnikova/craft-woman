@@ -483,7 +483,7 @@ onBeforeRouteLeave((to) => (dirty.value && to.name !== 'studio-product' ? window
                         <ul v-if="product.images.length" class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-4 p-0">
                             <li v-for="(img, i) in product.images" :key="img.uuid" class="flex flex-col gap-2">
                                 <div class="relative">
-                                    <img :src="img.url" :alt="img.alt" class="aspect-square w-full rounded-card object-cover" />
+                                    <img :src="img.thumb_url ?? img.url" :alt="img.alt" class="aspect-square w-full rounded-card object-cover" />
                                     <span v-if="i === 0" class="absolute top-2 left-2 rounded-lg bg-plum px-2 py-1 text-[12px] font-semibold text-white">{{ t('editor.cover') }}</span>
                                 </div>
                                 <div v-if="editable" class="flex gap-1">

@@ -2,18 +2,21 @@
 
 namespace App\Support;
 
-use Illuminate\Contracts\Database\Query\Builder as QueryBuilder;
+use App\Contracts\ExchangeRates;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
  * Price range filter shared by the product, course and workshop catalogs.
  *
- * Prices in different currencies can't be compared (there is no conversion), so a range always
- * belongs to one currency: `?currency=EUR&price_min=10&price_max=40` (whole units, inclusive).
- * Listings in other currencies are left out while a range is set. The base price is used,
- * the same one the catalogs sort by.
+ * Two ways to read a range (whole units, inclusive; the base price, the one catalogs sort by):
+ *
+ * - `?currency=EUR&price_min=10&price_max=40`: listings priced in euros only.
+ * - `…&convert=1`: approximately, in the visitor's currency: the bounds are converted into every
+ *   listing currency at the official rates (App\Contracts\ExchangeRates), so a hryvnia range
+ *   also finds listings priced in euros and dollars. Without rates it falls back to the first way.
  */
 final class PriceFilter
 {
@@ -30,33 +33,68 @@ final class PriceFilter
             'price_min' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
             // "to" may not be below "from" — checked only when both are given
             'price_max' => ['nullable', 'numeric', 'min:0', 'max:1000000', ...($request->filled('price_min') ? ['gte:price_min'] : [])],
-            'currency' => ['nullable', 'required_with:price_min,price_max', Rule::in(self::CURRENCIES)],
+            'currency' => ['nullable', 'required_with:price_min,price_max,convert', Rule::in(self::CURRENCIES)],
+            'convert' => ['nullable', 'boolean'],
         ];
     }
 
-    /** @param  Builder<\Illuminate\Database\Eloquent\Model>  $query */
+    /**
+     * @template TModel of \Illuminate\Database\Eloquent\Model
+     *
+     * @param  Builder<TModel>  $query
+     */
     public static function apply(Builder $query, Request $request, string $column = 'price_amount_minor'): void
     {
         $min = $request->input('price_min');
         $max = $request->input('price_max');
         $currency = $request->string('currency')->toString();
 
+        $min = $min !== null && $min !== '' ? (float) $min * self::MINOR : null;
+        $max = $max !== null && $max !== '' ? (float) $max * self::MINOR : null;
+        $rates = $currency !== '' && $request->boolean('convert') ? self::rates() : null;
+
+        if ($rates !== null && isset($rates[$currency])) {
+            // One condition per listing currency, with the bounds converted into it. Rounding outwards keeps
+            // a listing that converts to exactly a bound inside the range.
+            $query->where(function ($q) use ($query, $rates, $currency, $column, $min, $max) {
+                foreach ($rates as $listing => $uahPerUnit) {
+                    $factor = $rates[$currency] / $uahPerUnit;
+                    $q->orWhere(fn ($w) => $w->where($query->qualifyColumn('currency'), $listing)
+                        ->when($min !== null, fn ($w) => $w->where($query->qualifyColumn($column), '>=', (int) floor($min * $factor)))
+                        ->when($max !== null, fn ($w) => $w->where($query->qualifyColumn($column), '<=', (int) ceil($max * $factor))));
+                }
+            });
+
+            return;
+        }
+
         if ($currency !== '') {
             $query->where($query->qualifyColumn('currency'), $currency);
         }
-        if ($min !== null && $min !== '') {
-            $query->where($query->qualifyColumn($column), '>=', (int) round((float) $min * self::MINOR));
+        if ($min !== null) {
+            $query->where($query->qualifyColumn($column), '>=', (int) round($min));
         }
-        if ($max !== null && $max !== '') {
-            $query->where($query->qualifyColumn($column), '<=', (int) round((float) $max * self::MINOR));
+        if ($max !== null) {
+            $query->where($query->qualifyColumn($column), '<=', (int) round($max));
         }
+    }
+
+    /** @return array<string, float>|null hryvnias per unit, only for currencies the catalogs use */
+    private static function rates(): ?array
+    {
+        $rates = app()->bound(ExchangeRates::class) ? app(ExchangeRates::class)->uahPerUnit() : null;
+        $rates = array_filter(array_intersect_key($rates ?? [], array_flip(self::CURRENCIES)), fn ($r) => $r > 0);
+
+        return count($rates) === count(self::CURRENCIES) ? $rates : null;
     }
 
     /**
      * Price bounds per currency for the listings a catalog would show without a price filter,
      * most common currency first. The SPA uses them to pick a default currency and placeholders.
      *
-     * @param  Builder<\Illuminate\Database\Eloquent\Model>|QueryBuilder  $query
+     * @template TModel of \Illuminate\Database\Eloquent\Model
+     *
+     * @param  Builder<TModel>|QueryBuilder  $query
      * @return list<array{currency: string, count: int, min_amount_minor: int, max_amount_minor: int}>
      */
     public static function ranges(Builder|QueryBuilder $query, string $column = 'price_amount_minor'): array

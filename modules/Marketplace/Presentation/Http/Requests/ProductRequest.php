@@ -2,6 +2,7 @@
 
 namespace Modules\Marketplace\Presentation\Http\Requests;
 
+use App\Support\Locales;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Modules\Marketplace\Application\DTOs\ProductData;
@@ -30,7 +31,7 @@ class ProductRequest extends FormRequest
             'currency' => ['sometimes', Rule::enum(Currency::class)],
             'production_time_days' => ['nullable', 'integer', 'min:0', 'max:365'],
             'shipping_info' => ['nullable', 'string', 'max:1000'],
-            'content_locale' => ['sometimes', Rule::in(\App\Support\Locales::SUPPORTED)],
+            'content_locale' => ['sometimes', Rule::in(Locales::SUPPORTED)],
             'translations' => ['sometimes', 'nullable', 'array'],
             'translations.*' => ['array'],
             'translations.*.name' => ['nullable', 'string', 'min:3', 'max:160'],

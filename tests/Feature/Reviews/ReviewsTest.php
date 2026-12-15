@@ -2,6 +2,7 @@
 
 use App\Enums\Role;
 use App\Models\User;
+use Illuminate\Testing\TestResponse;
 use Modules\Education\Infrastructure\Persistence\Course;
 use Modules\Identity\Infrastructure\Persistence\MakerProfile;
 use Modules\Marketplace\Infrastructure\Persistence\Product;
@@ -31,7 +32,7 @@ function receive(object $test, User $buyer, array $cartItem, MakerProfile $maker
     }
 }
 
-function reviewsOf(object $test, string $type, string $uuid): Illuminate\Testing\TestResponse
+function reviewsOf(object $test, string $type, string $uuid): TestResponse
 {
     return $test->getJson("/api/v1/reviews?type={$type}&uuid={$uuid}");
 }

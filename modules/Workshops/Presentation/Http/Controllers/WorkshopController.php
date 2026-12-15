@@ -4,6 +4,7 @@ namespace Modules\Workshops\Presentation\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Support\PriceFilter;
+use App\Support\Search;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Identity\Application\Contracts\MakerDirectory;
@@ -39,13 +40,13 @@ class WorkshopController extends Controller
             ->with('categories', 'sessions');
 
         if ($term = trim($request->string('q')->toString())) {
-            $query->where(fn ($q) => $q->whereLike('name', "%{$term}%")->orWhereLike('translations', "%{$term}%"));
+            Search::where($query, ['name', ...Search::translations(['name'])], $term);
         }
         if ($format = $request->string('format')->toString()) {
             $query->where('format', $format);
         }
         if ($city = trim($request->string('city')->toString())) {
-            $query->whereLike('location_city', "%{$city}%");
+            Search::where($query, ['location_city'], $city);
         }
         if ($slug = $request->string('category')->toString()) {
             $uuids = Category::query()->visible()->where('slug', $slug)->first()?->selfAndDescendantUuids() ?? [];
@@ -58,7 +59,7 @@ class WorkshopController extends Controller
         $ranges = PriceFilter::ranges(clone $query);
         PriceFilter::apply($query, $request);
         // Soonest first
-        $query->orderBy(fn ($q) => $q->selectRaw('min(starts_at)')->from('workshop_sessions')->whereColumn('workshop_sessions.workshop_uuid', 'workshops.uuid'));
+        $query->orderBy(fn ($q) => $q->selectRaw('min(starts_at)')->from('workshop_sessions')->whereColumn('workshop_sessions.workshop_uuid', 'workshops.uuid'))->orderBy('workshops.uuid');
 
         $page = $this->presenter->page($query->paginate($request->integer('per_page', 12) ?: 12)->withQueryString());
         $page['meta']['price_ranges'] = $ranges;

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 use Modules\Reviews\Domain\ReviewTargetType;
 
 /**
@@ -17,10 +18,10 @@ use Modules\Reviews\Domain\ReviewTargetType;
  * @property string $maker_profile_uuid
  * @property int $rating
  * @property string|null $body
- * @property \Illuminate\Support\Carbon|null $edited_at
+ * @property Carbon|null $edited_at
  * @property string|null $reply
- * @property \Illuminate\Support\Carbon|null $replied_at
- * @property \Illuminate\Support\Carbon|null $hidden_at
+ * @property Carbon|null $replied_at
+ * @property Carbon|null $hidden_at
  * @property string|null $hidden_reason
  */
 class Review extends Model
@@ -45,6 +46,7 @@ class Review extends Model
         ];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_uuid');

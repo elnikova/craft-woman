@@ -5,6 +5,7 @@ namespace Modules\Reviews\Application\Services;
 use App\Events\RatingChanged;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Modules\Identity\Application\Contracts\MakerDirectory;
 use Modules\Reviews\Application\Contracts\ReviewTarget;
@@ -206,7 +207,7 @@ final class ReviewService
     }
 
     /**
-     * @param  \Illuminate\Database\Eloquent\Builder<Review>  $query
+     * @param  Builder<Review>  $query
      * @return array{0: float|null, 1: int}
      */
     private function aggregate($query): array

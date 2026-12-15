@@ -2,9 +2,11 @@
 
 namespace Modules\Marketplace\Presentation\Http\Resources;
 
+use App\Support\ImageSanitizer;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Modules\Identity\Application\Contracts\MakerSummary;
+use Modules\Marketplace\Application\Services\ProductMediaService;
 use Modules\Marketplace\Infrastructure\Persistence\Product;
 use Modules\Marketplace\Infrastructure\Persistence\ProductVariant;
 
@@ -55,6 +57,7 @@ class ProductResource extends JsonResource
             'images' => $this->whenLoaded('images', fn () => $this->images->map(fn ($i) => [
                 'uuid' => $i->uuid,
                 'url' => $i->file_url,
+                'thumb_url' => ImageSanitizer::thumbnailUrl(ProductMediaService::IMAGE_DISK, $i->storage_path),
                 'alt' => $i->alt_text ?? $this->translate('name'),
             ])->values()),
             'variants' => $this->whenLoaded('variants', fn () => $this->variants

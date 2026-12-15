@@ -16,6 +16,8 @@ export interface PriceQuery {
     currency?: Currency;
     price_min?: string;
     price_max?: string;
+    /** '1': the range is approximate in `currency`, and listings in other currencies are converted at NBU rates */
+    convert?: '1';
 }
 
 export interface Money {
@@ -41,6 +43,8 @@ export interface ProductVariant {
 export interface ProductImage {
     uuid: string;
     url: string;
+    /** Longest side 640 px: for cards and lists */
+    thumb_url: string;
     alt: string;
 }
 

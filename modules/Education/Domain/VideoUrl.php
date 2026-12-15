@@ -21,7 +21,7 @@ final class VideoUrl
             if (preg_match($pattern, $url, $m)) {
                 $embed = $provider === 'youtube'
                     ? "https://www.youtube-nocookie.com/embed/{$m[1]}"
-                    : "https://player.vimeo.com/video/{$m[1]}".(isset($m[2]) && $m[2] !== '' ? "?h={$m[2]}" : '');
+                    : "https://player.vimeo.com/video/{$m[1]}".(! empty($m[2]) ? "?h={$m[2]}" : '');
 
                 return ['provider' => $provider, 'id' => $m[1], 'embed' => $embed];
             }

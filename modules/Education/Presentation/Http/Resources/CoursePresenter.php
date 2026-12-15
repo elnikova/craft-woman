@@ -2,7 +2,7 @@
 
 namespace Modules\Education\Presentation\Http\Resources;
 
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Modules\Education\Domain\MaterialType;
 use Modules\Education\Domain\VideoUrl;
@@ -34,6 +34,7 @@ final class CoursePresenter
             'rating' => ['average' => $course->rating_avg, 'count' => $course->rating_count],
             ...$course->localized(),
             'cover_url' => $course->coverUrl(),
+            'cover_thumb_url' => $course->coverThumbUrl(),
             'price' => ['amount_minor' => $course->price_amount_minor, 'currency' => $course->currency],
             'access_type' => $course->access_type->value,
             'access_days' => $course->access_days,
@@ -41,18 +42,21 @@ final class CoursePresenter
             'lessons_count' => $counts['lessons'],
             'modules_count' => $counts['modules'],
             'category' => $category ? ['uuid' => $category->uuid, 'name' => $category->translate('name'), 'slug' => $category->slug] : null,
-            'maker' => $maker ?? $this->makers->summaries([$course->maker_profile_uuid])[$course->maker_profile_uuid]?->toArray(),
+            'maker' => $maker ?? ($this->makers->summaries([$course->maker_profile_uuid])[$course->maker_profile_uuid] ?? null)?->toArray(),
             'published_at' => $course->published_at,
         ];
     }
 
-    /** @return array{data: list<array<string, mixed>>, meta: array<string, int>} */
+    /**
+     * @param  LengthAwarePaginator<int, Course>  $page
+     * @return array{data: list<array<string, mixed>>, meta: array<string, int>}
+     */
     public function page(LengthAwarePaginator $page): array
     {
         $makers = $this->makers->summaries($page->getCollection()->pluck('maker_profile_uuid')->unique()->values()->all());
 
         return [
-            'data' => $page->getCollection()->map(fn (Course $c) => $this->card($c, $makers[$c->maker_profile_uuid]?->toArray()))->values()->all(),
+            'data' => $page->getCollection()->map(fn (Course $c) => $this->card($c, ($makers[$c->maker_profile_uuid] ?? null)?->toArray()))->values()->all(),
             'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'per_page' => $page->perPage(), 'total' => $page->total()],
         ];
     }

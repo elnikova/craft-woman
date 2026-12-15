@@ -2,8 +2,8 @@
 
 namespace Modules\Marketplace\Presentation\Http\Resources;
 
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Modules\Identity\Application\Contracts\MakerDirectory;
 use Modules\Marketplace\Infrastructure\Persistence\Product;
 
@@ -23,6 +23,7 @@ final class ProductPresenter
             ->asPrivate($private);
     }
 
+    /** @param  LengthAwarePaginator<int, Product>  $page */
     public function page(LengthAwarePaginator $page, bool $private = false): AnonymousResourceCollection
     {
         $makers = $this->makers->summaries($page->getCollection()->pluck('maker_profile_uuid')->all());

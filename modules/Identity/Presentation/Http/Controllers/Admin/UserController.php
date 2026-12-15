@@ -5,6 +5,7 @@ namespace Modules\Identity\Presentation\Http\Controllers\Admin;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Search;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Validation\Rule;
@@ -27,19 +28,11 @@ class UserController extends Controller
 
         $users = User::query()
             ->with('makerProfile')
-            ->when($request->string('q')->trim()->toString(), function ($q, $term) {
-                // PostgreSQL ILIKE ignores case for Cyrillic; SQLite (tests) only for ASCII, so also try common casings
-                $variants = array_unique([$term, mb_strtolower($term), mb_convert_case($term, MB_CASE_TITLE)]);
-                $q->where(function ($w) use ($variants) {
-                    foreach ($variants as $v) {
-                        $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $v).'%';
-                        $w->orWhereLike('name', $like)->orWhereLike('email', $like);
-                    }
-                });
-            })
+            ->when($request->string('q')->trim()->toString(), fn ($q, $term) => Search::where($q, ['name', 'email'], $term))
             ->when($request->string('role')->toString(), fn ($q, $r) => $q->where('role', $r))
             ->when($request->string('status')->toString(), fn ($q, $s) => $q->where('status', $s))
             ->latest()
+            ->orderBy('uuid')
             ->paginate(25)
             ->withQueryString();
 

@@ -68,7 +68,7 @@ class PostController extends Controller
         $data = $request->validate(['body' => ['required', 'string', 'min:1', 'max:2000']]);
         $comment = $this->engagement->comment($post, $request->user(), $data['body']);
 
-        return response()->json(['data' => $this->presenter->comments([$comment], $request->user())->first()], 201);
+        return response()->json(['data' => $this->presenter->comments([$comment], $request->user())[0]], 201);
     }
 
     public function destroyComment(Request $request, PostComment $comment): JsonResponse

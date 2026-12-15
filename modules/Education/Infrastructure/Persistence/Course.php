@@ -3,6 +3,7 @@
 namespace Modules\Education\Infrastructure\Persistence;
 
 use App\Support\HasTranslations;
+use App\Support\ImageSanitizer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -70,7 +71,11 @@ class Course extends Model
         return $this->hasManyThrough(Lesson::class, CourseModule::class, 'course_uuid', 'course_module_uuid');
     }
 
-    /** Categories are shared with products (marketplace taxonomy) through the `categorizables` table. */
+    /**
+     * Categories are shared with products (marketplace taxonomy) through the `categorizables` table.
+     *
+     * @return MorphToMany<Category, $this>
+     */
     public function categories(): MorphToMany
     {
         return $this->morphToMany(Category::class, 'categorizable', 'categorizables', 'categorizable_uuid', 'category_uuid')
@@ -86,5 +91,11 @@ class Course extends Model
     public function coverUrl(): ?string
     {
         return $this->cover_path ? Storage::disk('public')->url($this->cover_path) : null;
+    }
+
+    /** Small cover for cards and lists */
+    public function coverThumbUrl(): ?string
+    {
+        return ImageSanitizer::thumbnailUrl('public', $this->cover_path);
     }
 }

@@ -36,7 +36,7 @@ final class EloquentWorkshopCatalog implements WorkshopCatalog
                 priceMinor: $w->price_amount_minor,
                 currency: $w->currency,
                 isPurchasable: $w->isBookable(),
-                seatsLeft: max(0, $w->capacity - (int) $w->seats_taken),
+                seatsLeft: max(0, $w->capacity - (int) $w->getAttribute('seats_taken')),
                 startsAt: $w->startsAt()?->setTimezone($w->timezone)->toIso8601String(),
             )])
             ->all();

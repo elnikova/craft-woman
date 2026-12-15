@@ -56,7 +56,7 @@ final class CheckoutService
             $line = $lines[$item->lineKey()] ?? null;
             $maker = $line ? ($makers[$line->makerUuid] ?? null) : null;
 
-            if (! $line || ! $line->isPurchasable || ! ($maker?->isApproved ?? false)) {
+            if (! $line || ! $line->isPurchasable || ! ($maker->isApproved ?? false)) {
                 throw OrderRuleViolation::notPurchasable($line->name ?? '—');
             }
             if ($line->availableStock !== null && $item->quantity > $line->availableStock) {

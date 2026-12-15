@@ -1525,7 +1525,9 @@
         "clear": "Clear price",
         "notNumber": "Enter the price as a number, for example 25 or 25.50.",
         "order": "The “from” price can’t be higher than “to”.",
-        "oneCurrency": "Prices aren’t converted: the filter shows listings in the chosen currency only."
+        "oneCurrency": "The filter shows listings in the chosen currency only. To compare all prices approximately, choose a currency in the header.",
+        "approx": "≈ {currency}, all currencies",
+        "approxNote": "Approximate: prices in other currencies are converted at NBU rates. You pay in the maker’s currency."
     },
     "currency": {
         "label": "Price currency",

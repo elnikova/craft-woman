@@ -2,6 +2,7 @@
 
 namespace Modules\Marketplace\Infrastructure\Persistence;
 
+use App\Support\Search;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Modules\Identity\Application\Contracts\MakerWorkIndex;
@@ -11,18 +12,17 @@ class EloquentMakerWorkIndex implements MakerWorkIndex
 {
     public function makerUuidsMatching(string $term): Builder
     {
-        $like = "%{$term}%";
         $tagged = DB::table('product_tags')
             ->join('tags', 'tags.uuid', '=', 'product_tags.tag_uuid')
-            ->whereLike('tags.name', $like)
             ->select('product_tags.product_uuid');
-        // Category names may be translated; the JSON is searched as text
+        Search::where($tagged, ['tags.name'], $term);
+        // Category names in every language
         $categorized = DB::table('categorizables')
             ->join('categories', 'categories.uuid', '=', 'categorizables.category_uuid')
             ->where('categorizables.categorizable_type', (new Product)->getMorphClass())
             ->where('categories.is_visible', true)
-            ->where(fn ($q) => $q->whereLike('categories.name', $like)->orWhereLike('categories.translations', $like))
             ->select('categorizables.categorizable_uuid');
+        Search::where($categorized, ['categories.name', ...Search::translations(['name'], table: 'categories')], $term);
 
         return $this->publishedProducts()
             ->where(fn ($q) => $q->whereIn('uuid', $tagged)->orWhereIn('uuid', $categorized))
@@ -41,12 +41,8 @@ class EloquentMakerWorkIndex implements MakerWorkIndex
             ->select('maker_profile_uuid');
     }
 
-    public function crafts(array $makerUuids): array
+    public function crafts(Builder $makerUuids): array
     {
-        if ($makerUuids === []) {
-            return [];
-        }
-
         $pairs = $this->publishedProducts()
             ->join('categorizables', fn ($j) => $j->on('categorizables.categorizable_uuid', '=', 'products.uuid')
                 ->where('categorizables.categorizable_type', (new Product)->getMorphClass()))

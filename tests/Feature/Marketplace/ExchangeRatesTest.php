@@ -41,6 +41,17 @@ test('keeps the stored rates when the bank fails or a currency is missing', func
     $this->getJson('/api/v1/exchange-rates')->assertJsonPath('data.rates.USD', 41.5)->assertJsonPath('data.date', '2026-12-07');
 });
 
-test('reports no rates until they are loaded', function () {
-    $this->getJson('/api/v1/exchange-rates')->assertOk()->assertExactJson(['data' => null]);
+test('reports no rates until they are loaded, without letting browsers cache that', function () {
+    $this->getJson('/api/v1/exchange-rates')->assertOk()->assertExactJson(['data' => null])->assertHeader('Cache-Control', 'no-store, private');
+});
+
+test('stores rates without a date when the bank sends one in an unexpected format', function () {
+    nbu([
+        ['cc' => 'USD', 'rate' => 41.5, 'exchangedate' => '2026-12-08'],
+        ['cc' => 'EUR', 'rate' => 48.5],
+    ]);
+
+    $this->artisan('rates:update')->assertSuccessful();
+
+    $this->getJson('/api/v1/exchange-rates')->assertJsonPath('data.rates.USD', 41.5)->assertJsonPath('data.date', null);
 });

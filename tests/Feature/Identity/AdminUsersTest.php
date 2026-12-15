@@ -2,6 +2,8 @@
 
 use App\Enums\Role;
 use App\Models\User;
+use Modules\Identity\Application\Services\UserAdminService;
+use Modules\Identity\Domain\Exceptions\AccountRuleViolation;
 use Modules\Identity\Infrastructure\Persistence\MakerProfile;
 
 uses()->group('admin-users');
@@ -75,8 +77,8 @@ test('the last active admin cannot be blocked or demoted', function () {
     $this->actingAs($judge)->postJson("/api/v1/admin/users/{$judge->uuid}/block", ['reason' => 'Сам себе'])->assertStatus(409);
 
     // $judge is the last active admin; another admin-less attempt is impossible, so check the service directly
-    expect(fn () => app(\Modules\Identity\Application\Services\UserAdminService::class)->block($this->buyer, $judge, 'Останній адмін'))
-        ->toThrow(\Modules\Identity\Domain\Exceptions\AccountRuleViolation::class);
+    expect(fn () => app(UserAdminService::class)->block($this->buyer, $judge, 'Останній адмін'))
+        ->toThrow(AccountRuleViolation::class);
 });
 
 test('maker accounts keep their role', function () {

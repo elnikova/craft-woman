@@ -1,8 +1,12 @@
 <?php
 
+use App\Http\Middleware\EnsureAccountIsActive;
+use App\Http\Middleware\SetLocaleFromHeader;
+use App\Support\Locales;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -17,15 +21,15 @@ return Application::configure(basePath: dirname(__DIR__))
         // The same-domain SPA authenticates with the Sanctum session cookie.
         // Bearer tokens still work for mobile clients.
         $middleware->statefulApi();
-        $middleware->appendToGroup('api', \App\Http\Middleware\SetLocaleFromHeader::class);
-        $middleware->appendToGroup('api', \App\Http\Middleware\EnsureAccountIsActive::class);
+        $middleware->appendToGroup('api', SetLocaleFromHeader::class);
+        $middleware->appendToGroup('api', EnsureAccountIsActive::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Rate limits (`throttle:*`) → 429 with a message in the interface language
-        $exceptions->render(function (\Illuminate\Http\Exceptions\ThrottleRequestsException $e, Request $request) {
+        $exceptions->render(function (ThrottleRequestsException $e, Request $request) {
             if ($request->expectsJson()) {
                 // The limiter runs before SetLocaleFromHeader, so pick the language here
-                if ($request->headers->has('Accept-Language') && ($preferred = $request->getPreferredLanguage(\App\Support\Locales::SUPPORTED))) {
+                if ($request->headers->has('Accept-Language') && ($preferred = $request->getPreferredLanguage(Locales::SUPPORTED))) {
                     app()->setLocale($preferred);
                 }
                 $seconds = (int) ($e->getHeaders()['Retry-After'] ?? 60);

@@ -7,7 +7,6 @@ use App\Support\ImageSanitizer;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Modules\Identity\Application\Contracts\MakerSummary;
 use Modules\Workshops\Application\Events\WorkshopCancelled;
@@ -28,8 +27,6 @@ final class WorkshopService
         'name', 'description', 'price_amount_minor', 'currency', 'format', 'timezone', 'capacity',
         'location_country_code', 'location_city', 'location_address', 'external_url', 'participant_note', 'content_locale',
     ];
-
-    public function __construct(private readonly BookingService $bookings) {}
 
     /** @param array<string, mixed> $data */
     public function create(MakerSummary $maker, array $data): Workshop
@@ -81,7 +78,7 @@ final class WorkshopService
         $workshop->cover_path = ImageSanitizer::store($file, "workshop-covers/{$workshop->uuid}", 'public');
         $workshop->save();
         if ($old) {
-            Storage::disk('public')->delete($old);
+            ImageSanitizer::delete('public', $old);
         }
 
         return $workshop;
@@ -241,7 +238,7 @@ final class WorkshopService
         }
         DB::transaction(function () use ($workshop) {
             if ($workshop->cover_path) {
-                Storage::disk('public')->delete($workshop->cover_path);
+                ImageSanitizer::delete('public', $workshop->cover_path);
             }
             $workshop->categories()->detach();
             $workshop->forceDelete();

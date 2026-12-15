@@ -1,5 +1,9 @@
 <?php
 
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
 /*
 |--------------------------------------------------------------------------
 | Test Case
@@ -11,8 +15,8 @@
 |
 */
 
-pest()->extend(Tests\TestCase::class)
-    ->use(Illuminate\Foundation\Testing\RefreshDatabase::class)
+pest()->extend(TestCase::class)
+    ->use(RefreshDatabase::class)
     ->in('Feature');
 
 /*
@@ -42,7 +46,7 @@ expect()->extend('toBeOne', function () {
 */
 
 /** Switch the signed-in user; the cached guards would otherwise keep the previous one */
-function signIn(object $test, App\Models\User $user): object
+function signIn(object $test, User $user): object
 {
     app('auth')->forgetGuards();
 

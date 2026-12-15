@@ -17,6 +17,8 @@ export interface CourseCard {
     description: string | null;
     content_locale: 'uk' | 'en';
     cover_url: string | null;
+    /** Longest side 640 px: for cards and lists */
+    cover_thumb_url?: string | null;
     price: Money;
     access_type: AccessType;
     access_days: number | null;

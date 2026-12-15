@@ -40,6 +40,7 @@ class Order extends Model
         ];
     }
 
+    /** @return HasMany<OrderGroup, $this> */
     public function groups(): HasMany
     {
         return $this->hasMany(OrderGroup::class, 'order_uuid')->orderBy('created_at');

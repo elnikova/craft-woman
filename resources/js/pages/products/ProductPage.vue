@@ -139,7 +139,7 @@ watch(() => props.slug, load, { immediate: true });
                             :aria-pressed="i === imageIndex"
                             @click="imageIndex = i"
                         >
-                            <img :src="img.url" alt="" class="h-full w-full object-cover" />
+                            <img :src="img.thumb_url ?? img.url" alt="" class="h-full w-full object-cover" />
                         </button>
                     </div>
                 </div>

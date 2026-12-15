@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use Illuminate\Contracts\Validation\Rule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Password;
 
@@ -13,7 +14,7 @@ class ResetPasswordRequest extends FormRequest
     }
 
     /**
-     * @return array<string, array<int, string|\Illuminate\Contracts\Validation\Rule>>
+     * @return array<string, array<int, string|Rule>>
      */
     public function rules(): array
     {

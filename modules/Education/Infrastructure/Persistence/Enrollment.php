@@ -8,14 +8,15 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use Modules\Education\Domain\EnrollmentStatus;
 
 /**
  * @property string $uuid
  * @property string $user_uuid
  * @property string $course_uuid
- * @property ?\Illuminate\Support\Carbon $expires_at
- * @property ?\Illuminate\Support\Carbon $completed_at
+ * @property ?Carbon $expires_at
+ * @property ?Carbon $completed_at
  */
 class Enrollment extends Model
 {

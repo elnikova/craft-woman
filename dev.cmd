@@ -31,6 +31,7 @@ if /i "%CMD%"=="composer" goto composer
 if /i "%CMD%"=="npm" goto npm
 if /i "%CMD%"=="vitest" goto vitest
 if /i "%CMD%"=="tsc" goto tsc
+if /i "%CMD%"=="stan" goto stan
 if /i "%CMD%"=="i18n" goto i18n
 if /i "%CMD%"=="check" goto check
 if /i "%CMD%"=="shell" goto shell
@@ -97,6 +98,10 @@ goto end
 docker compose exec vite npx vue-tsc --noEmit
 goto end
 
+:stan
+docker compose exec app vendor/bin/phpstan analyse --memory-limit=1G
+goto end
+
 :i18n
 docker compose exec vite npm run i18n:check
 goto end
@@ -104,6 +109,8 @@ goto end
 :check
 echo == Pint (changed files) ==
 docker compose exec app vendor/bin/pint --test --dirty || goto failed
+echo == Static analysis ==
+docker compose exec app vendor/bin/phpstan analyse --memory-limit=1G --no-progress || goto failed
 echo == Tests ==
 docker compose exec app php artisan test --compact || goto failed
 echo == Frontend tests ==
@@ -151,8 +158,9 @@ echo   composer ...    composer in the app container
 echo   npm ...         npm in the vite container
 echo   vitest [...]    frontend tests, e.g. .\dev vitest PriceFilter
 echo   tsc             type-check the SPA
+echo   stan            static analysis of the PHP code (Larastan)
 echo   i18n            check UI translations
-echo   check           pint on changed files, tests, frontend tests, type-check, translations
+echo   check           pint on changed files, static analysis, tests, frontend tests, type-check, translations
 echo   shell           bash in the app container
 echo   psql            PostgreSQL console
 echo   ide             copy vendor from the container for PhpStorm

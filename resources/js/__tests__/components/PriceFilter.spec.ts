@@ -1,6 +1,7 @@
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 import PriceFilter from "@/components/catalog/PriceFilter.vue";
+import { useCurrencyStore } from "@/stores/currency";
 import type { PriceRange } from "@/types/product";
 
 const ranges: PriceRange[] = [
@@ -31,7 +32,7 @@ describe("PriceFilter", () => {
         expect(w.find("option").text()).toBe("EUR");
         expect(from!.attributes("placeholder")).toBe("від 9");
         expect(to!.attributes("placeholder")).toBe("до 121"); // rounded up so the top item stays inside
-        expect(w.text()).toContain("Ціни не конвертуються");
+        expect(w.text()).toContain("лише в обраній валюті");
     });
 
     it("switches placeholders with the currency", async () => {
@@ -97,5 +98,48 @@ describe("PriceFilter", () => {
 
     it("renders nothing when the catalog is empty", () => {
         expect(mountFilter({ ranges: [] }).find("form").exists()).toBe(false);
+    });
+
+    describe("in the visitor's currency", () => {
+        function withDisplay(display: "UAH" | null) {
+            const store = useCurrencyStore();
+            // 1 EUR = 50 UAH
+            store.rates = { base: "UAH", rates: { UAH: 1, EUR: 50, USD: 40 }, date: "2026-12-15", source: "NBU" };
+            store.display = display;
+        }
+
+        it("offers an approximate range over all currencies first, with converted bounds", () => {
+            withDisplay("UAH");
+            const w = mountFilter();
+            const [from, to] = w.findAll("input");
+
+            expect(w.findAll("option").map((o) => o.text())).toEqual(["≈ UAH, усі валюти", "EUR", "UAH"]);
+            // Lowest: 250 ₴ (below 9 EUR = 450 ₴); highest: 120.50 EUR = 6025 ₴ (above 900 ₴)
+            expect(from!.attributes("placeholder")).toBe("від 250");
+            expect(to!.attributes("placeholder")).toBe("до 6025");
+            expect(w.text()).toContain("перераховано за курсом НБУ");
+        });
+
+        it("emits a converted range", async () => {
+            withDisplay("UAH");
+            const w = mountFilter();
+            await w.findAll("input")[1]!.setValue("1000");
+            await w.find("form").trigger("submit");
+
+            expect(w.emitted("apply")).toEqual([[{ currency: "UAH", price_max: "1000", convert: "1" }]]);
+        });
+
+        it("keeps the converted mode of an active filter and leaves exact currencies available", () => {
+            withDisplay("UAH");
+            const w = mountFilter({ value: { currency: "UAH", price_min: "100", convert: "1" } });
+
+            expect(w.find("select").element.value).toBe("");
+            expect(w.findAll("input")[0]!.element.value).toBe("100");
+        });
+
+        it("stays per currency without a display currency", () => {
+            withDisplay(null);
+            expect(mountFilter().findAll("option").map((o) => o.text())).toEqual(["EUR", "UAH"]);
+        });
     });
 });

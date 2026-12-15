@@ -15,6 +15,7 @@ class Cart extends Model
 
     protected $fillable = ['user_uuid', 'currency'];
 
+    /** @return HasMany<CartItem, $this> */
     public function items(): HasMany
     {
         return $this->hasMany(CartItem::class, 'cart_uuid')->orderBy('created_at');

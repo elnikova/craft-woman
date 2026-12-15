@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import PriceTag from '@/components/ui/PriceTag.vue';
 import { useCurrencyStore } from '@/stores/currency';
 
@@ -26,6 +26,18 @@ describe('PriceTag', () => {
         // Visually "≈ від 1 358 ₴" over "28 EUR"; screen readers hear words instead of the sign
         expect(plain(w.text())).toBe('≈ приблизно від 1 358 ₴, ціна майстра: 28 EUR');
         expect(w.attributes('title')).toBe('Приблизно, за курсом НБУ на 8 грудня. Оплата — у EUR.');
+    });
+
+    it('names the rate day as published, also west of UTC', () => {
+        vi.stubEnv('TZ', 'America/New_York');
+        try {
+            withRates('UAH', '2026-12-08');
+            const w = mount(PriceTag, { props: { amountMinor: 2800, currency: 'EUR' } });
+
+            expect(w.attributes('title')).toContain('8 грудня');
+        } finally {
+            vi.unstubAllEnvs();
+        }
     });
 
     it('keeps the charged amount first in the cart', () => {

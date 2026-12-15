@@ -15,7 +15,7 @@ const { t } = useI18n();
     <article class="group flex flex-col overflow-hidden rounded-[20px] bg-white ring-1 ring-line">
         <div class="relative">
             <RouterLink :to="{ name: 'course', params: { slug: course.slug } }" tabindex="-1" aria-hidden="true">
-                <ProductCover :uuid="course.uuid" :name="course.name" :src="course.cover_url" ratio="wide" class="!rounded-none" />
+                <ProductCover :uuid="course.uuid" :name="course.name" :src="course.cover_thumb_url ?? course.cover_url" ratio="wide" class="!rounded-none" />
             </RouterLink>
             <FavoriteButton :uuid="course.uuid" :name="course.name" kind="course" class="absolute top-3 right-3" />
         </div>

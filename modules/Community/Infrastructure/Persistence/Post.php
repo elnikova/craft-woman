@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * A Maker's community post (domain-rules.md §33).
@@ -17,8 +18,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $product_uuid
  * @property int $likes_count
  * @property int $comments_count
- * @property \Illuminate\Support\Carbon|null $edited_at
- * @property \Illuminate\Support\Carbon|null $hidden_at
+ * @property Carbon|null $edited_at
+ * @property Carbon|null $hidden_at
  * @property string|null $hidden_reason
  */
 class Post extends Model
@@ -42,16 +43,19 @@ class Post extends Model
         ];
     }
 
+    /** @return HasMany<PostImage, $this> */
     public function images(): HasMany
     {
         return $this->hasMany(PostImage::class, 'post_uuid')->orderBy('sort_order');
     }
 
+    /** @return HasMany<PostComment, $this> */
     public function comments(): HasMany
     {
         return $this->hasMany(PostComment::class, 'post_uuid');
     }
 
+    /** @return HasMany<PostLike, $this> */
     public function likes(): HasMany
     {
         return $this->hasMany(PostLike::class, 'post_uuid');

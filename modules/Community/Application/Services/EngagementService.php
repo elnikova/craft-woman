@@ -45,8 +45,7 @@ final class EngagementService
             return [];
         }
 
-        return PostLike::query()->where('user_uuid', $user->uuid)->whereIn('post_uuid', $postUuids)
-            ->pluck('post_uuid')->mapWithKeys(fn ($uuid) => [$uuid => true])->all();
+        return array_fill_keys(PostLike::query()->where('user_uuid', $user->uuid)->whereIn('post_uuid', $postUuids)->pluck('post_uuid')->all(), true);
     }
 
     /** Oldest first, so a conversation reads top to bottom */

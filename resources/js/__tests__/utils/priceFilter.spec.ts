@@ -38,4 +38,10 @@ describe("priceQuery / hasPrice", () => {
         expect(hasPrice({ currency: "EUR" })).toBe(true);
         expect(hasPrice({})).toBe(false);
     });
+
+    it("keeps the converted mode in the URL", () => {
+        expect(readPrice({ currency: "UAH", price_max: "1000", convert: "1" })).toEqual({ currency: "UAH", price_max: "1000", convert: "1" });
+        expect(priceQuery({ currency: "UAH", convert: "1" })).toEqual({ currency: "UAH", price_min: undefined, price_max: undefined, convert: "1" });
+        expect(readPrice({ currency: "UAH", convert: "yes" })).toEqual({ currency: "UAH" });
+    });
 });

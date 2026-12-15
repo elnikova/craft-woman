@@ -4,6 +4,7 @@ namespace Modules\Education\Presentation\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Support\PriceFilter;
+use App\Support\Search;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -41,7 +42,7 @@ class CourseController extends Controller
         $query = Course::query()->published()->whereIn('maker_profile_uuid', $this->makers->approvedMakerUuidsQuery())->with('categories');
 
         if ($term = trim($request->string('q')->toString())) {
-            $query->where(fn ($q) => $q->whereLike('name', "%{$term}%")->orWhereLike('translations', "%{$term}%"));
+            Search::where($query, ['name', ...Search::translations(['name'])], $term);
         }
         if ($slug = $request->string('category')->toString()) {
             $uuids = Category::query()->visible()->where('slug', $slug)->first()?->selfAndDescendantUuids() ?? [];
@@ -58,6 +59,8 @@ class CourseController extends Controller
             'price_desc' => $query->orderByDesc('price_amount_minor'),
             default => $query->orderByDesc('published_at'),
         };
+        // A stable order, so "show more" never repeats or skips a course with the same price or date
+        $query->orderBy('uuid');
 
         $page = $this->presenter->page($query->paginate($request->integer('per_page', 12) ?: 12)->withQueryString());
         $page['meta']['price_ranges'] = $ranges;

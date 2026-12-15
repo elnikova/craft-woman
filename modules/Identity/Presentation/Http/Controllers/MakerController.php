@@ -3,6 +3,7 @@
 namespace Modules\Identity\Presentation\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Support\Search;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
@@ -30,20 +31,15 @@ class MakerController extends Controller
         $query = MakerProfile::query()->approved();
 
         if ($term = trim($request->string('q')->toString())) {
-            // Name, short bio, story (translations are JSON searched as text), and the tags and crafts of their work
-            $like = "%{$term}%";
-            $query->where(fn ($q) => $q->whereLike('display_name', $like)
-                ->orWhereLike('bio', $like)
-                ->orWhereLike('story', $like)
-                ->orWhereLike('city', $like)
-                ->orWhereLike('translations', $like)
+            // Name, short bio, story in every language, city, and the tags and crafts of their work
+            $query->where(fn ($q) => Search::where($q, ['display_name', 'bio', 'story', 'city', ...Search::translations(['bio', 'story'])], $term)
                 ->orWhereIn('uuid', $this->work->makerUuidsMatching($term)));
         }
         if ($country = $request->string('country')->upper()->toString()) {
             $query->where('country_code', $country);
         }
         if ($city = trim($request->string('city')->toString())) {
-            $query->whereLike('city', $city);
+            Search::where($query, ['city'], $city, Search::EXACT);
         }
         if ($craft = $request->string('craft')->toString()) {
             $query->whereIn('uuid', $this->work->makerUuidsInCategory($craft));
@@ -54,9 +50,19 @@ class MakerController extends Controller
             'name' => $query->orderBy('display_name'),
             default => $query->orderByDesc('approved_at'),
         };
+        // A stable order, so "show more" never repeats or skips a Maker with the same date, rating or name
+        $query->orderBy('uuid');
 
-        return MakerProfileResource::collection($query->paginate($request->integer('per_page', 12) ?: 12)->withQueryString())
-            ->additional(['meta' => ['filters' => $this->filters()]]);
+        // Administrators also see the owner of each profile
+        if ($request->user()?->isAdmin()) {
+            $query->with('user');
+        }
+
+        $page = $query->paginate($request->integer('per_page', 12) ?: 12)->withQueryString();
+
+        // Filter options don't depend on the page, so "show more" doesn't recount them
+        return MakerProfileResource::collection($page)
+            ->additional($page->currentPage() === 1 ? ['meta' => ['filters' => $this->filters()]] : []);
     }
 
     /**
@@ -77,7 +83,7 @@ class MakerController extends Controller
                 ->groupBy('city', 'country_code')->orderBy('city')
                 ->get(['city as name', 'country_code', DB::raw('count(*) as count')])
                 ->map(fn ($r) => ['name' => $r->name, 'country_code' => $r->country_code, 'count' => (int) $r->count])->all(),
-            'crafts' => $this->work->crafts($public()->pluck('uuid')->all()),
+            'crafts' => $this->work->crafts($public()->select('uuid')),
         ];
     }
 

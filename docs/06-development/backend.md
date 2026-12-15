@@ -136,7 +136,7 @@ Notification e-mails also need a queue worker: the `queue` container in Docker, 
 | `public` | product images, course and workshop covers, post photos | public URL via `storage:link` |
 | `local` | paid product files, course lesson files | streamed by controllers after an entitlement check |
 
-Photos (product images, course and workshop covers, post photos) go through `App\Support\ImageSanitizer::store()` instead of `$file->store()`: GD re-encodes them, which drops EXIF and other metadata (a phone photo can carry the GPS position of the maker's home), turns them upright from the EXIF orientation, and caps the longest side at 2000 px. Downloadable files are stored untouched. GD and `exif` are in the Docker image; without `exif` the orientation step is skipped.
+Photos (product images, course and workshop covers, post photos) go through `App\Support\ImageSanitizer::store()` instead of `$file->store()`: GD re-encodes them, which drops EXIF and other metadata (a phone photo can carry the GPS position of the maker's home), turns them upright from the EXIF orientation, and caps the longest side at 2000 px. A 640 px thumbnail is stored next to each photo (`name.thumb.jpg`); APIs return it as `thumb_url` / `cover_thumb_url` for cards and lists. Delete photos with `ImageSanitizer::delete()`, which removes the thumbnail too; `php artisan images:thumbnails` creates missing ones. Downloadable files are stored untouched. GD and `exif` are in the Docker image; without `exif` the orientation step is skipped.
 
 ## Rate limits
 
@@ -153,7 +153,9 @@ Named limiters in `AppServiceProvider`, used as `throttle:<name>`. Over the limi
 ## Testing
 
 - Pest. `tests/Unit/<Module>` covers pure Domain classes, and `tests/Feature/<Module>` covers HTTP flows against the PostgreSQL database `craft_woman_test` (`phpunit.xml`, rebuilt for every test). In Docker that database is in the `db` container. `phpunit.sqlite.xml` runs the same tests on in-memory SQLite when PostgreSQL isn't available.
-- Text search uses `whereLike()` (case-insensitive: `ILIKE` on PostgreSQL). Don't write `where(col, 'like', …)`, because PostgreSQL `LIKE` is case-sensitive.
+- Text search goes through `App\Support\Search::where()`: case-insensitive (`ILIKE` on PostgreSQL, Unicode `lower()` on SQLite, so Cyrillic works on both), `%` and `_` in the term are literal, and `Search::translations()` adds the JSON paths of maker translations. Searched columns have trigram indexes on PostgreSQL (`App\Support\TrigramIndex`, extension `pg_trgm`). Paginated lists add a unique last sort key (`uuid`), so pages never repeat or skip rows.
+- Outside production models are strict (`Model::shouldBeStrict()`): lazy loading, unknown attributes and silently dropped fills throw, so tests catch N+1 queries.
+- Static analysis: Larastan, level 5 (`phpstan.neon`, `.\dev stan`). Relations carry generics (`@return HasMany<Target, $this>`); keep it at zero errors rather than adding a baseline.
 - Factories live next to the models (`Infrastructure/Persistence/*Factory.php`). `published()`-style states build ready-to-sell records.
 - Switching users inside one test: Sanctum caches the user, so call `app('auth')->forgetGuards()` before the next `actingAs()` (see the `signIn()` helper in `tests/Feature/Workshops/WorkshopsTest.php`).
 - Every business invariant from [domain-rules.md](../02-architecture/domain-rules.md) §57 should have a test. The current coverage is listed in [roadmap.md](../07-status/roadmap.md).

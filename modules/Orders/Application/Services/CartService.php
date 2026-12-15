@@ -86,7 +86,7 @@ final class CartService
             };
 
             // Digital goods and courses are bought once; goods and seats are capped by what's left
-            $qty = $line->isSingleUnit() ? 1 : min(($item?->quantity ?? 0) + $quantity, self::MAX_QUANTITY);
+            $qty = $line->isSingleUnit() ? 1 : min(($item->quantity ?? 0) + $quantity, self::MAX_QUANTITY);
             $this->assertAvailable($line, $qty);
 
             $attributes = ['quantity' => $qty, 'unit_price_amount_minor' => $line->unitPriceMinor, 'currency' => $line->currency];
@@ -178,7 +178,7 @@ final class CartService
             $maker = $line ? ($makers[$line->makerUuid] ?? null) : null;
 
             $issue = match (true) {
-                ! $line, ! $line->isPurchasable, ! ($maker?->isApproved ?? false) => 'unavailable',
+                ! $line, ! $line->isPurchasable, ! ($maker->isApproved ?? false) => 'unavailable',
                 $line->availableStock !== null && $line->availableStock < 1 => 'sold_out',
                 $line->availableStock !== null && $item->quantity > $line->availableStock => 'insufficient_stock',
                 default => null,
@@ -195,18 +195,18 @@ final class CartService
                 $subtotal += $total;
             }
 
-            $key = $line?->makerUuid ?? 'unknown';
+            $key = $line->makerUuid ?? 'unknown';
             $groups[$key] ??= ['maker' => $maker?->toArray(), 'items' => []];
             $groups[$key]['items'][] = [
                 'uuid' => $item->uuid,
-                'kind' => $line?->kind ?? ($item->course_uuid ? 'course' : ($item->workshop_uuid ? 'workshop' : 'product')),
+                'kind' => $line->kind ?? ($item->course_uuid ? 'course' : ($item->workshop_uuid ? 'workshop' : 'product')),
                 'product_uuid' => $item->product_uuid ?? $item->course_uuid ?? $item->workshop_uuid,
                 'variant_uuid' => $item->product_variant_uuid,
-                'name' => $line?->name ?? '—',
+                'name' => $line->name ?? '—',
                 'variant_name' => $line?->variantName,
                 'slug' => $line?->slug,
                 'image_url' => $line?->imageUrl,
-                'is_digital' => $line?->isDigital ?? false,
+                'is_digital' => $line->isDigital ?? false,
                 'is_single_unit' => $line?->isSingleUnit() ?? false,
                 'starts_at' => $line?->startsAt,
                 'quantity' => $item->quantity,

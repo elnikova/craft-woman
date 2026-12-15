@@ -80,7 +80,7 @@ final class CurriculumService
         $this->courses->assertEditable($course);
         DB::transaction(function () use ($course, $what, $uuids, $module) {
             $query = $what === 'modules' ? $course->modules() : $module->lessons();
-            foreach (array_values($uuids) as $i => $uuid) {
+            foreach ($uuids as $i => $uuid) {
                 (clone $query)->whereKey($uuid)->update(['sort_order' => $i + 1]);
             }
         });

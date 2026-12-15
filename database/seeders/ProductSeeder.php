@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 use Modules\Identity\Infrastructure\Persistence\MakerProfile;
 use Modules\Marketplace\Domain\ProductStatus;
 use Modules\Marketplace\Domain\ProductType;
@@ -60,7 +61,7 @@ class ProductSeeder extends Seeder
                     'maker_profile_uuid' => $maker->uuid,
                     'type' => $type,
                     'name' => $name,
-                    'slug' => \Illuminate\Support\Str::slug($name),
+                    'slug' => Str::slug($name),
                     'description' => "{$name}. Зроблено вручну в майстерні {$maker->display_name}. Кожна річ трохи відрізняється — це і є її характер.",
                     'price_amount_minor' => $price,
                     'currency' => 'EUR',

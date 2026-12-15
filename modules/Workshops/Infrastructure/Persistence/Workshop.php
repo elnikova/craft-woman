@@ -3,6 +3,7 @@
 namespace Modules\Workshops\Infrastructure\Persistence;
 
 use App\Support\HasTranslations;
+use App\Support\ImageSanitizer;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -74,6 +75,7 @@ class Workshop extends Model
         return $this->hasMany(WorkshopBooking::class, 'workshop_uuid');
     }
 
+    /** @return MorphToMany<Category, $this> */
     public function categories(): MorphToMany
     {
         return $this->morphToMany(Category::class, 'categorizable', 'categorizables', 'categorizable_uuid', 'category_uuid')
@@ -143,5 +145,11 @@ class Workshop extends Model
     public function coverUrl(): ?string
     {
         return $this->cover_path ? Storage::disk('public')->url($this->cover_path) : null;
+    }
+
+    /** Small cover for cards and lists */
+    public function coverThumbUrl(): ?string
+    {
+        return ImageSanitizer::thumbnailUrl('public', $this->cover_path);
     }
 }

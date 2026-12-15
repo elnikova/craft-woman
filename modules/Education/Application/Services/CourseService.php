@@ -64,7 +64,7 @@ final class CourseService
         $course->cover_path = ImageSanitizer::store($file, "course-covers/{$course->uuid}", 'public');
         $course->save();
         if ($old) {
-            Storage::disk('public')->delete($old);
+            ImageSanitizer::delete('public', $old);
         }
 
         return $course;
@@ -146,7 +146,7 @@ final class CourseService
                 }
             }
             if ($course->cover_path) {
-                Storage::disk('public')->delete($course->cover_path);
+                ImageSanitizer::delete('public', $course->cover_path);
             }
             $course->categories()->detach();
             $course->forceDelete();

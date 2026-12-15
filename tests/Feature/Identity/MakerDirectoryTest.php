@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\Role;
+use App\Models\User;
 use Modules\Identity\Infrastructure\Persistence\MakerProfile;
 use Modules\Marketplace\Infrastructure\Persistence\Category;
 use Modules\Marketplace\Infrastructure\Persistence\Product;
@@ -10,9 +12,10 @@ function directoryNames(string $query = ''): array
     return collect(test()->getJson('/api/v1/makers'.($query ? "?{$query}" : ''))->assertOk()->json('data'))->pluck('display_name')->sort()->values()->all();
 }
 
+/** No random texts: faker's bio, story or city could contain the searched letters */
 function craftMaker(string $name, array $attributes = []): MakerProfile
 {
-    return MakerProfile::factory()->approved()->create(['display_name' => $name, 'bio' => null, 'story' => null, 'translations' => null, ...$attributes]);
+    return MakerProfile::factory()->approved()->create(['display_name' => $name, 'bio' => null, 'story' => null, 'city' => null, 'translations' => null, ...$attributes]);
 }
 
 test('search covers the name, bio, story, city and English translation', function () {
@@ -87,4 +90,48 @@ test('sorts by rating and by name', function () {
     expect($names('rating'))->toBe(['В', 'Б', 'А'])
         ->and($names('name'))->toBe(['А', 'Б', 'В']);
     $this->getJson('/api/v1/makers?sort=price')->assertUnprocessable();
+});
+
+test('search matches the words of translations, not the JSON keys around them', function () {
+    craftMaker('Свічкарня', ['translations' => ['en' => ['bio' => 'Beeswax candles', 'story' => 'Since 2019']]]);
+
+    expect(directoryNames('q=bio'))->toBe([])
+        ->and(directoryNames('q=en'))->toBe([])
+        ->and(directoryNames('q=story'))->toBe([])
+        ->and(directoryNames('q=candles'))->toBe(['Свічкарня']);
+});
+
+test('percent and underscore in a search are literal characters', function () {
+    craftMaker('Знижка 50% на все');
+    craftMaker('Майстерня');
+
+    expect(directoryNames('q='.urlencode('50%')))->toBe(['Знижка 50% на все'])
+        ->and(directoryNames('q=_'))->toBe([])
+        ->and(directoryNames('q='.urlencode('%')))->toBe(['Знижка 50% на все'])
+        ->and(directoryNames('city='.urlencode('%')))->toBe([]);
+});
+
+test('pages never repeat or skip makers with the same approval date', function () {
+    $at = now()->subDay();
+    foreach (range(1, 7) as $i) {
+        craftMaker("Майстер {$i}", ['approved_at' => $at]);
+    }
+
+    $first = $this->getJson('/api/v1/makers?per_page=3&page=1')->assertJsonPath('meta.filters.countries.0.count', 7);
+    $pages = collect([$first, ...collect([2, 3])->map(fn ($p) => $this->getJson("/api/v1/makers?per_page=3&page={$p}")->assertJsonMissingPath('meta.filters'))])
+        ->flatMap(fn ($r) => collect($r->json('data'))->pluck('uuid'));
+
+    expect($pages)->toHaveCount(7)->and($pages->unique())->toHaveCount(7);
+});
+
+test('administrators see profile owners without a query per maker', function () {
+    craftMaker('А');
+    craftMaker('Б');
+
+    // Strict models (AppServiceProvider) turn a lazy load into an exception here
+    $this->actingAs(User::factory()->create(['role' => Role::Admin]))
+        ->getJson('/api/v1/makers')
+        ->assertOk()
+        ->assertJsonCount(2, 'data')
+        ->assertJsonStructure(['data' => [['owner' => ['uuid', 'name', 'email']]]]);
 });

@@ -124,7 +124,7 @@ async function confirmNote(p: Product) {
         <ul v-else class="mt-8 mb-0 flex list-none flex-col gap-4 p-0">
             <li v-for="p in items" :key="p.uuid" class="rounded-card border border-line p-5">
                 <div class="flex flex-wrap gap-5">
-                    <ProductCover :uuid="p.uuid" :name="p.name" :src="p.images[0]?.url" class="!w-28 shrink-0" />
+                    <ProductCover :uuid="p.uuid" :name="p.name" :src="p.images[0]?.thumb_url ?? p.images[0]?.url" class="!w-28 shrink-0" />
                     <div class="min-w-0 flex-[1_1_320px]">
                         <RouterLink :to="{ name: 'product', params: { slug: p.slug } }" class="text-xl font-semibold text-plum">{{ p.name }}</RouterLink>
                         <div class="mt-1 text-[15px] text-ink-muted">

@@ -94,7 +94,7 @@ onMounted(load);
                     :to="{ name: 'studio-product', params: { uuid: p.uuid } }"
                     class="flex flex-wrap items-center gap-5 rounded-card border border-line p-4 text-inherit no-underline hover:border-plum"
                 >
-                    <ProductCover :uuid="p.uuid" :name="p.name" :src="p.images[0]?.url" class="!w-20 shrink-0" />
+                    <ProductCover :uuid="p.uuid" :name="p.name" :src="p.images[0]?.thumb_url ?? p.images[0]?.url" class="!w-20 shrink-0" />
                     <div class="min-w-0 flex-[1_1_240px]">
                         <div class="text-lg font-semibold text-plum">{{ p.name }}</div>
                         <div class="mt-1 text-sm text-ink-muted">{{ p.category?.name ?? t('myProducts.noCategory') }} · {{ p.is_digital ? t('myProducts.digital') : t('myProducts.physical') }}</div>

@@ -24,7 +24,8 @@ class CategoryResource extends JsonResource
                 'source' => ['locale' => $this->sourceLocale(), 'name' => $this->name, 'description' => $this->description],
                 'translations' => (object) ($this->translations ?? []),
             ]),
-            'usage_count' => $this->when(isset($this->usage_count), fn () => (int) $this->usage_count),
+            // Set by withCount() on admin lists only
+            'usage_count' => $this->when(array_key_exists('usage_count', $this->resource->getAttributes()), fn () => (int) $this->resource->getAttribute('usage_count')),
         ];
     }
 }

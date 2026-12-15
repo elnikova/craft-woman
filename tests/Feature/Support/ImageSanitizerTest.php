@@ -42,3 +42,32 @@ test('small PNGs keep their size and format', function () {
 
     expect(getimagesizefromstring(Storage::disk('public')->get($path)))->toMatchArray([0 => 400, 1 => 300, 'mime' => 'image/png']);
 });
+
+test('stores a small thumbnail next to each photo and deletes both together', function () {
+    Storage::fake('public');
+
+    $path = ImageSanitizer::store(UploadedFile::fake()->image('big.jpg', 1600, 1200), 'products/x', 'public');
+    $thumb = ImageSanitizer::thumbnailPath($path);
+
+    expect($thumb)->toEndWith('.thumb.jpg');
+    [$w, $h] = getimagesizefromstring(Storage::disk('public')->get($thumb));
+    expect([$w, $h])->toBe([640, 480]);
+
+    ImageSanitizer::delete('public', $path);
+    Storage::disk('public')->assertMissing($path);
+    Storage::disk('public')->assertMissing($thumb);
+});
+
+test('creates missing thumbnails for photos stored before thumbnails existed', function () {
+    Storage::fake('public');
+    $old = UploadedFile::fake()->image('old.png', 900, 300)->storeAs('posts/p1', 'old.png', 'public');
+
+    $this->artisan('images:thumbnails')->expectsOutput('Thumbnails created: 1')->assertSuccessful();
+    [$w] = getimagesizefromstring(Storage::disk('public')->get('posts/p1/old.thumb.png'));
+    expect($w)->toBe(640);
+
+    // Running again changes nothing
+    $this->artisan('images:thumbnails')->expectsOutput('Thumbnails created: 0')->assertSuccessful();
+    expect(Storage::disk('public')->allFiles('posts'))->toHaveCount(2);
+    expect($old)->toBe('posts/p1/old.png');
+});

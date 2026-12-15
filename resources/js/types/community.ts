@@ -13,7 +13,7 @@ export interface Post {
     uuid: string;
     body: string;
     link_url: string | null;
-    images: { uuid: string; url: string }[];
+    images: { uuid: string; url: string; thumb_url?: string }[];
     product: {
         uuid: string;
         name: string;

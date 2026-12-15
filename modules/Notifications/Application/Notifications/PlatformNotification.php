@@ -43,10 +43,10 @@ final class PlatformNotification extends Notification implements ShouldQueue
     /** @return list<string> */
     public function via(object $notifiable): array
     {
-        return array_values(array_map(
+        return array_map(
             fn (string $c) => $c === NotificationType::IN_APP ? 'database' : 'mail',
             $this->channels,
-        ));
+        );
     }
 
     /** The account copy is written in the same process; mail uses the default queue. */

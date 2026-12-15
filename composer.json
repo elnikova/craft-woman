@@ -1,11 +1,12 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "craft-woman/craft-woman",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "Craft Woman: a marketplace, courses, workshops and community for makers of handmade goods.",
     "keywords": [
-        "laravel",
-        "framework"
+        "marketplace",
+        "handmade",
+        "laravel"
     ],
     "license": "MIT",
     "require": {
@@ -16,7 +17,9 @@
         "laravel/tinker": "^2.10.1"
     },
     "require-dev": {
+        "dedoc/scramble": "^0.13.55",
         "fakerphp/faker": "^1.23",
+        "larastan/larastan": "^3.0",
         "laravel/pail": "^1.2.2",
         "laravel/pint": "^1.24",
         "laravel/sail": "^1.41",

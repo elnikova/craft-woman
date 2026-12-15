@@ -1,6 +1,7 @@
 <?php
 
 use Modules\Orders\Domain\CheckoutGroupFacts;
+use Modules\Orders\Domain\Exceptions\OrderRuleViolation;
 use Modules\Orders\Domain\GroupStatus as G;
 use Modules\Orders\Domain\OrderStatus as O;
 use Modules\Orders\Domain\PaymentMethod;
@@ -41,4 +42,4 @@ it('requires prepayment for digital items and always allows online payment', fun
 
 it('does not let a shipped part be cancelled', function () {
     G::Shipped->transitionTo(G::Cancelled);
-})->throws(Modules\Orders\Domain\Exceptions\OrderRuleViolation::class);
+})->throws(OrderRuleViolation::class);

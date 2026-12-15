@@ -3,6 +3,7 @@
 namespace Modules\Marketplace\Application\Services;
 
 use App\Events\ContentModerated;
+use App\Support\ImageSanitizer;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -145,7 +146,7 @@ final class ProductService
 
         DB::transaction(function () use ($product) {
             foreach ($product->images as $image) {
-                Storage::disk('public')->delete($image->storage_path);
+                ImageSanitizer::delete(ProductMediaService::IMAGE_DISK, $image->storage_path);
             }
             foreach ($product->files as $file) {
                 Storage::disk($file->storage_disk)->delete($file->storage_path);

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Locales;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -11,7 +12,7 @@ class SetLocaleFromHeader
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $preferred = $request->getPreferredLanguage(\App\Support\Locales::SUPPORTED);
+        $preferred = $request->getPreferredLanguage(Locales::SUPPORTED);
         if ($preferred && $request->headers->has('Accept-Language')) {
             app()->setLocale($preferred);
         }

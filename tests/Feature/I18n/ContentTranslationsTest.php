@@ -2,7 +2,6 @@
 
 use App\Enums\Role;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
 use Modules\Identity\Infrastructure\Persistence\MakerProfile;
 use Modules\Marketplace\Infrastructure\Persistence\Category;
 use Modules\Marketplace\Infrastructure\Persistence\Product;
@@ -97,11 +96,6 @@ test('catalog search finds products by their English name', function () {
 });
 
 test('search ignores letter case, Cyrillic included, and finds Ukrainian translations', function () {
-    // SQLite folds only ASCII letters, so the Cyrillic part needs PostgreSQL
-    if (DB::getDriverName() === 'sqlite') {
-        $this->markTestSkipped('Cyrillic case folding needs PostgreSQL');
-    }
-
     $this->getJson('/api/v1/products?q=РАНОК')->assertJsonCount(1, 'data');
     $this->getJson('/api/v1/products?q=morning')->assertJsonCount(1, 'data');
     $this->getJson('/api/v1/makers?q='.urlencode(mb_strtoupper($this->maker->display_name)))->assertJsonCount(1, 'data');

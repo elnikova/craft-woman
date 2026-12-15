@@ -26,7 +26,7 @@ const soldOut = computed(() => !props.product.is_digital && props.product.varian
     <article class="flex flex-col gap-3">
         <div class="relative">
             <RouterLink :to="{ name: 'product', params: { slug: product.slug } }" tabindex="-1" aria-hidden="true">
-                <ProductCover :uuid="product.uuid" :name="product.name" :src="product.images[0]?.url" />
+                <ProductCover :uuid="product.uuid" :name="product.name" :src="product.images[0]?.thumb_url ?? product.images[0]?.url" />
             </RouterLink>
             <span v-if="product.is_digital" class="absolute top-3 left-3 rounded-lg bg-plum px-2.5 py-1.5 text-[13px] font-medium text-white">{{ t('common.digitalFile') }}</span>
             <span v-else-if="soldOut" class="absolute top-3 left-3 rounded-lg bg-white px-2.5 py-1.5 text-[13px] font-medium text-ink">{{ t('common.soldOut') }}</span>

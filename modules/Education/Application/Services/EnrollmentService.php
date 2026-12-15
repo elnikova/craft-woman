@@ -3,6 +3,7 @@
 namespace Modules\Education\Application\Services;
 
 use App\Models\User;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Education\Domain\AccessType;
@@ -135,7 +136,7 @@ final class EnrollmentService
             'certificate_number' => $this->certificateNumber(),
             'holder_name' => $enrollment->user->name,
             'course_name' => $course->name,
-            'maker_name' => $this->makers->summaries([$course->maker_profile_uuid])[$course->maker_profile_uuid]?->displayName ?? '—',
+            'maker_name' => $this->makers->summaries([$course->maker_profile_uuid])[$course->maker_profile_uuid]->displayName ?? '—',
             'issued_at' => now(),
         ]);
     }
@@ -153,7 +154,7 @@ final class EnrollmentService
         return $enrollment->refresh();
     }
 
-    /** @return \Illuminate\Support\Collection<int, Lesson> */
+    /** @return Collection<int, Lesson> */
     private function lessons(Course $course)
     {
         return Lesson::query()->whereIn('course_module_uuid', $course->modules()->select('uuid'))->get(['uuid', 'is_required']);

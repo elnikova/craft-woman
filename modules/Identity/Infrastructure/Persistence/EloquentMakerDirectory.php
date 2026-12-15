@@ -2,6 +2,7 @@
 
 namespace Modules\Identity\Infrastructure\Persistence;
 
+use Illuminate\Database\Query\Builder;
 use Modules\Identity\Application\Contracts\MakerDirectory;
 use Modules\Identity\Application\Contracts\MakerSummary;
 
@@ -21,7 +22,7 @@ final class EloquentMakerDirectory implements MakerDirectory
         return $profile ? $this->toSummary($profile) : null;
     }
 
-    public function approvedMakerUuidsQuery(): \Illuminate\Database\Query\Builder
+    public function approvedMakerUuidsQuery(): Builder
     {
         return MakerProfile::query()->approved()->select('uuid')->toBase();
     }

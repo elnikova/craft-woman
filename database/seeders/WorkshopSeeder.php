@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 use Modules\Identity\Infrastructure\Persistence\MakerProfile;
@@ -76,8 +77,8 @@ class WorkshopSeeder extends Seeder
             foreach ($d['sessions'] as [$days, $from, $to]) {
                 $date = now('Europe/Kyiv')->addDays($days)->format('Y-m-d');
                 $w->sessions()->create([
-                    'starts_at' => \Carbon\CarbonImmutable::parse("{$date} {$from}", 'Europe/Kyiv')->utc(),
-                    'ends_at' => \Carbon\CarbonImmutable::parse("{$date} {$to}", 'Europe/Kyiv')->utc(),
+                    'starts_at' => CarbonImmutable::parse("{$date} {$from}", 'Europe/Kyiv')->utc(),
+                    'ends_at' => CarbonImmutable::parse("{$date} {$to}", 'Europe/Kyiv')->utc(),
                 ]);
             }
 

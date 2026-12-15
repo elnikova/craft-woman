@@ -2,8 +2,10 @@
 
 namespace Modules\Marketplace\Infrastructure\Persistence;
 
+use App\Support\ImageSanitizer;
 use Modules\Marketplace\Application\Contracts\ProductCatalog;
 use Modules\Marketplace\Application\Contracts\PurchasableLine;
+use Modules\Marketplace\Application\Services\ProductMediaService;
 use Modules\Marketplace\Domain\ProductType;
 
 final class EloquentProductCatalog implements ProductCatalog
@@ -73,7 +75,8 @@ final class EloquentProductCatalog implements ProductCatalog
             productName: $product->translate('name'),
             variantName: $variant && ($product->variants->count() > 1 || ! $variant->is_default) ? $variant->name : null,
             slug: $product->slug,
-            imageUrl: $product->images->first()?->file_url,
+            // Carts, orders and post cards show the photo small
+            imageUrl: ImageSanitizer::thumbnailUrl(ProductMediaService::IMAGE_DISK, $product->images->first()?->storage_path),
             unitPriceMinor: $variant ? $variant->effectivePrice($product)->amountMinor : $product->price_amount_minor,
             currency: $product->currency->value,
             availableStock: $variant?->stock,

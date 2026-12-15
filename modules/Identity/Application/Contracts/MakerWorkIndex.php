@@ -20,8 +20,8 @@ interface MakerWorkIndex
     /**
      * Top-level categories the given Makers work in, with how many of them do.
      *
-     * @param  list<string>  $makerUuids
+     * @param  Builder  $makerUuids  subquery selecting the Makers' UUIDs
      * @return list<array{slug: string, name: string, count: int}>
      */
-    public function crafts(array $makerUuids): array;
+    public function crafts(Builder $makerUuids): array;
 }

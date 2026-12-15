@@ -16,8 +16,7 @@ class GoogleRedirectRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
-            'redirect_uri' => ['nullable', 'string', 'url', 'max:2048'],
-        ];
+        // No redirect_uri: the return address comes only from config/services.php
+        return [];
     }
 }

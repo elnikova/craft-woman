@@ -22,7 +22,7 @@ final class ReviewPresenter
             'uuid' => $r->uuid,
             'rating' => $r->rating,
             'body' => $r->body,
-            'author' => ['name' => $r->author?->name ?? '—'],
+            'author' => ['name' => $r->author->name ?? '—'],
             'created_at' => $r->created_at?->toIso8601String(),
             'edited_at' => $r->edited_at?->toIso8601String(),
             'reply' => $r->reply,

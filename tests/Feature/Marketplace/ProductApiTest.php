@@ -2,6 +2,7 @@
 
 use App\Enums\Role;
 use App\Models\User;
+use App\Support\ImageSanitizer;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Modules\Identity\Domain\MakerStatus;
@@ -227,12 +228,15 @@ test('images are stored, ordered and removed', function () {
     }
     [$a, $b] = $product->images()->get()->all();
     Storage::disk('public')->assertExists($a->storage_path);
+    Storage::disk('public')->assertExists(ImageSanitizer::thumbnailPath($a->storage_path));
+    $this->getJson("/api/v1/me/products/{$product->uuid}")->assertJsonPath('data.images.0.thumb_url', Storage::disk('public')->url(ImageSanitizer::thumbnailPath($a->storage_path)));
 
     $this->actingAs($user)->putJson("/api/v1/me/products/{$product->uuid}/images/order", ['order' => [$b->uuid, $a->uuid]])
         ->assertOk()->assertJsonPath('data.images.0.uuid', $b->uuid);
 
     $this->actingAs($user)->deleteJson("/api/v1/me/products/{$product->uuid}/images/{$a->uuid}")->assertOk()->assertJsonCount(1, 'data.images');
     Storage::disk('public')->assertMissing($a->storage_path);
+    Storage::disk('public')->assertMissing(ImageSanitizer::thumbnailPath($a->storage_path));
 
     $this->actingAs($user)->post("/api/v1/me/products/{$product->uuid}/images", ['image' => UploadedFile::fake()->create('x.exe', 10)], ['Accept' => 'application/json'])
         ->assertStatus(422);

@@ -15,12 +15,15 @@ class ExchangeRateSeeder extends Seeder
 {
     public function run(ExchangeRateService $rates): void
     {
-        try {
-            $rates->update();
+        // NBU_FETCH_ON_SEED=false skips the bank (offline work, CI): no waiting for network timeouts
+        if (config('services.nbu.fetch_on_seed')) {
+            try {
+                $rates->update();
 
-            return;
-        } catch (Throwable) {
-            $this->command?->warn('NBU rates unavailable, seeding approximate ones. Run `php artisan rates:update` later.');
+                return;
+            } catch (Throwable) {
+                $this->command->warn('NBU rates unavailable, seeding approximate ones. Run `php artisan rates:update` later.');
+            }
         }
 
         foreach (['USD' => 41.5, 'EUR' => 48.5] as $currency => $rate) {

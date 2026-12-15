@@ -4,6 +4,7 @@ namespace Modules\Identity\Presentation\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
+use App\Support\Locales;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -22,7 +23,7 @@ class MyAccountController extends Controller
 
         $data = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'min:2', 'max:120'],
-            'locale' => ['sometimes', Rule::in(\App\Support\Locales::SUPPORTED)],
+            'locale' => ['sometimes', Rule::in(Locales::SUPPORTED)],
             'email' => ['sometimes', 'required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->uuid, 'uuid')],
             // Changing the e-mail changes how you sign in, so it needs the password
             'current_password' => [$emailChanged ? 'required' : 'nullable', 'string', 'current_password:web'],

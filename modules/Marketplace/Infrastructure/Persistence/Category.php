@@ -37,11 +37,13 @@ class Category extends Model
         return ['is_visible' => 'boolean', 'sort_order' => 'integer'];
     }
 
+    /** @return BelongsTo<self, $this> */
     public function parent(): BelongsTo
     {
         return $this->belongsTo(self::class, 'parent_uuid');
     }
 
+    /** @return HasMany<self, $this> */
     public function children(): HasMany
     {
         return $this->hasMany(self::class, 'parent_uuid')->orderBy('sort_order')->orderBy('name');

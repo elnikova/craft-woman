@@ -69,26 +69,31 @@ class Product extends Model
         return new Money($this->price_amount_minor, $this->currency);
     }
 
+    /** @return HasMany<ProductVariant, $this> */
     public function variants(): HasMany
     {
         return $this->hasMany(ProductVariant::class, 'product_uuid')->orderByDesc('is_default')->orderBy('created_at');
     }
 
+    /** @return HasMany<ProductImage, $this> */
     public function images(): HasMany
     {
         return $this->hasMany(ProductImage::class, 'product_uuid')->orderBy('sort_order');
     }
 
+    /** @return HasMany<ProductFile, $this> */
     public function files(): HasMany
     {
         return $this->hasMany(ProductFile::class, 'product_uuid')->orderBy('sort_order');
     }
 
+    /** @return BelongsToMany<Tag, $this> */
     public function tags(): BelongsToMany
     {
         return $this->belongsToMany(Tag::class, 'product_tags', 'product_uuid', 'tag_uuid');
     }
 
+    /** @return MorphToMany<Category, $this> */
     public function categories(): MorphToMany
     {
         return $this->morphToMany(Category::class, 'categorizable', 'categorizables', 'categorizable_uuid', 'category_uuid')

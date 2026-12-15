@@ -3,7 +3,7 @@
 namespace Modules\Community\Presentation\Http\Resources;
 
 use App\Models\User;
-use Illuminate\Support\Collection;
+use App\Support\ImageSanitizer;
 use Modules\Community\Application\Services\EngagementService;
 use Modules\Community\Application\Services\PostService;
 use Modules\Community\Infrastructure\Persistence\Post;
@@ -24,9 +24,9 @@ final class CommunityPresenter
 
     /**
      * @param  iterable<Post>  $posts
-     * @return Collection<int, array<string, mixed>>
+     * @return list<array<string, mixed>>
      */
-    public function posts(iterable $posts, ?User $viewer, bool $moderation = false): Collection
+    public function posts(iterable $posts, ?User $viewer, bool $moderation = false): array
     {
         $posts = collect($posts);
         $makers = $this->makers->summaries($posts->pluck('maker_profile_uuid')->unique()->values()->all());
@@ -44,7 +44,7 @@ final class CommunityPresenter
                 'uuid' => $p->uuid,
                 'body' => $p->body,
                 'link_url' => $p->link_url,
-                'images' => $p->images->map(fn (PostImage $i) => ['uuid' => $i->uuid, 'url' => $i->file_url])->values(),
+                'images' => $p->images->map(fn (PostImage $i) => ['uuid' => $i->uuid, 'url' => $i->file_url, 'thumb_url' => ImageSanitizer::thumbnailUrl(PostService::IMAGE_DISK, $i->storage_path)])->values(),
                 'product' => $product && $product->isPurchasable ? [
                     'uuid' => $product->productUuid,
                     'name' => $product->productName,
@@ -64,20 +64,20 @@ final class CommunityPresenter
                 'edited_at' => $p->edited_at?->toIso8601String(),
                 'hidden' => ($isMine || $moderation) && $p->hidden_at ? ['at' => $p->hidden_at->toIso8601String(), 'reason' => $p->hidden_reason] : null,
             ];
-        })->values();
+        })->values()->all();
     }
 
     /** @return array<string, mixed> */
     public function post(Post $post, ?User $viewer, bool $moderation = false): array
     {
-        return $this->posts([$post], $viewer, $moderation)->first();
+        return $this->posts([$post], $viewer, $moderation)[0];
     }
 
     /**
      * @param  iterable<PostComment>  $comments
-     * @return Collection<int, array<string, mixed>>
+     * @return list<array<string, mixed>>
      */
-    public function comments(iterable $comments, ?User $viewer, bool $moderation = false): Collection
+    public function comments(iterable $comments, ?User $viewer, bool $moderation = false): array
     {
         $comments = collect($comments);
         $posts = Post::query()->whereIn('uuid', $comments->pluck('post_uuid')->unique())->get(['uuid', 'maker_profile_uuid', 'body'])->keyBy('uuid');
@@ -93,7 +93,7 @@ final class CommunityPresenter
                 'uuid' => $c->uuid,
                 'body' => $c->body,
                 'author' => [
-                    'name' => $byPostAuthor ? $postMaker->displayName : ($c->author?->name ?? '—'),
+                    'name' => $byPostAuthor ? $postMaker->displayName : ($c->author->name ?? '—'),
                     'is_post_author' => $byPostAuthor,
                 ],
                 'created_at' => $c->created_at?->toIso8601String(),
@@ -101,7 +101,7 @@ final class CommunityPresenter
                 'hidden' => $moderation && $c->hidden_at ? ['at' => $c->hidden_at->toIso8601String(), 'reason' => $c->hidden_reason] : null,
                 'post' => $moderation && $post ? ['uuid' => $post->uuid, 'excerpt' => PostService::excerpt($post->body, 120)] : null,
             ];
-        })->values();
+        })->values()->all();
     }
 
     /** @return array<string, mixed> */

@@ -10,9 +10,9 @@ use App\Http\Requests\Auth\GoogleRedirectRequest;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
-use App\Http\Requests\Auth\SocialLoginRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Support\Locales;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Contracts\User as SocialUser;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\AbstractProvider;
 use Modules\Identity\Application\DTOs\MakerProfileData;
 use Modules\Identity\Application\Services\MakerProfileService;
 use Throwable;
@@ -36,7 +37,7 @@ class AuthController extends Controller
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
             'role' => $request->role(),
-            'locale' => \App\Support\Locales::current(),
+            'locale' => Locales::current(),
         ]);
 
         // A maker starts with a draft profile; it becomes public once an administrator approves it
@@ -61,33 +62,6 @@ class AuthController extends Controller
     public function me(Request $request): UserResource
     {
         return UserResource::make($request->user());
-    }
-
-    public function socialLogin(SocialLoginRequest $request): UserResource|JsonResponse
-    {
-        $validated = $request->validated();
-
-        try {
-            $socialUser = Socialite::driver($validated['provider'])
-                ->stateless()
-                ->userFromToken($validated['access_token']);
-        } catch (Throwable $exception) {
-            return response()->json([
-                'message' => 'Unable to authenticate with provider.',
-            ], 422);
-        }
-
-        if (! $socialUser->getEmail()) {
-            return response()->json([
-                'message' => 'Provider account does not have an email address.',
-            ], 422);
-        }
-
-        $user = $this->findOrCreateSocialUser($socialUser, $validated['provider']);
-
-        Auth::login($user);
-
-        return UserResource::make($user);
     }
 
     public function forgotPassword(ForgotPasswordRequest $request): JsonResponse
@@ -142,46 +116,52 @@ class AuthController extends Controller
         return response()->json(['message' => 'Logged out.']);
     }
 
+    /** The return address is always GOOGLE_REDIRECT_URI from the config, never one from the request. */
     public function googleRedirect(GoogleRedirectRequest $request): JsonResponse
     {
-        $driver = Socialite::driver('google')->stateless();
-
-        if ($request->filled('redirect_uri')) {
-            $driver->redirectUrl($request->string('redirect_uri')->toString());
-        }
-
-        $url = $driver->redirect()->getTargetUrl();
-
-        return response()->json(['url' => $url]);
+        return response()->json(['url' => $this->google()->redirect()->getTargetUrl()]);
     }
 
     public function googleCallback(GoogleCallbackRequest $request): UserResource|JsonResponse
     {
+        // The provider's error code is not shown as is: it isn't translated and could be anything
         if ($request->filled('error')) {
-            return response()->json([
-                'message' => $request->string('error')->toString(),
-            ], 422);
+            return response()->json(['message' => __('auth.social_failed')], 422);
         }
 
         try {
-            $socialUser = Socialite::driver('google')->stateless()->user();
-        } catch (Throwable $exception) {
-            return response()->json([
-                'message' => 'Unable to authenticate with Google.',
-            ], 422);
+            $socialUser = $this->google()->user();
+        } catch (Throwable) {
+            return response()->json(['message' => __('auth.social_failed')], 422);
         }
 
         if (! $socialUser->getEmail()) {
-            return response()->json([
-                'message' => 'Google account does not have an email address.',
-            ], 422);
+            return response()->json(['message' => __('auth.social_no_email')], 422);
         }
 
         $user = $this->findOrCreateSocialUser($socialUser, 'google');
+        if ($user === null) {
+            return response()->json(['message' => __('auth.social_unverified')], 409);
+        }
+        if ($user->isBlocked()) {
+            return response()->json(['message' => __('auth.blocked'), 'code' => 'account_blocked'], 403);
+        }
 
         Auth::login($user);
+        $this->regenerateSession($request);
 
         return UserResource::make($user);
+    }
+
+    /** Stateless: the SPA keeps no OAuth state in the session between redirect and callback */
+    private function google(): AbstractProvider
+    {
+        $driver = Socialite::driver('google');
+        if (! $driver instanceof AbstractProvider) {
+            throw new \LogicException('The google driver must be an OAuth 2 provider.');
+        }
+
+        return $driver->stateless();
     }
 
     private function regenerateSession(Request $request): void
@@ -191,7 +171,12 @@ class AuthController extends Controller
         }
     }
 
-    private function findOrCreateSocialUser(SocialUser $socialUser, string $provider): User
+    /**
+     * The account linked to this provider identity; else the account with the same e-mail, but only when the
+     * provider has verified that e-mail (otherwise anyone could claim someone else's account); else a new buyer.
+     * Null when an account with this e-mail exists and the provider can't vouch for the address.
+     */
+    private function findOrCreateSocialUser(SocialUser $socialUser, string $provider): ?User
     {
         $user = User::query()
             ->where('oauth_provider', $provider)
@@ -199,9 +184,9 @@ class AuthController extends Controller
             ->first();
 
         if (! $user) {
-            $email = $socialUser->getEmail();
-            if ($email) {
-                $user = User::where('email', $email)->first();
+            $user = User::where('email', $socialUser->getEmail())->first();
+            if ($user && ! $this->providerVerifiedEmail($socialUser)) {
+                return null;
             }
         }
 
@@ -223,5 +208,13 @@ class AuthController extends Controller
         }
 
         return $user;
+    }
+
+    /** Google reports it as `email_verified` (OpenID) or `verified_email` (older userinfo API). */
+    private function providerVerifiedEmail(SocialUser $socialUser): bool
+    {
+        $raw = method_exists($socialUser, 'getRaw') ? $socialUser->getRaw() : [];
+
+        return filter_var($raw['email_verified'] ?? $raw['verified_email'] ?? false, FILTER_VALIDATE_BOOLEAN);
     }
 }

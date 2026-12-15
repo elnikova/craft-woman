@@ -138,7 +138,7 @@ final class PostService
         DB::transaction(function () use ($post) {
             $paths = $post->images()->pluck('storage_path')->all();
             $post->delete();
-            DB::afterCommit(fn () => Storage::disk(self::IMAGE_DISK)->delete($paths));
+            DB::afterCommit(fn () => ImageSanitizer::delete(self::IMAGE_DISK, $paths));
         });
     }
 
@@ -155,7 +155,7 @@ final class PostService
     public function deleteImage(Post $post, PostImage $image): Post
     {
         abort_unless($image->post_uuid === $post->uuid, 404);
-        Storage::disk(self::IMAGE_DISK)->delete($image->storage_path);
+        ImageSanitizer::delete(self::IMAGE_DISK, $image->storage_path);
         $image->delete();
 
         return $post->load('images');

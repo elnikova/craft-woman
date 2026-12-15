@@ -73,3 +73,41 @@ describe('MakersPage filters', () => {
         expect(router.currentRoute.value.query).toEqual({});
     });
 });
+
+describe('MakersPage loading', () => {
+    const maker = (uuid: string) => ({ uuid, slug: uuid, display_name: uuid }) as never;
+    const page = (data: never[], current: number, filtersMeta = true) =>
+        ({ data, meta: { current_page: current, last_page: 2, per_page: 12, total: 3, ...(filtersMeta ? { filters } : {}) } }) as never;
+
+    it('ignores a slow answer for filters that were already changed', async () => {
+        let resolveOld!: (v: never) => void;
+        api.list.mockReturnValueOnce(new Promise((r) => (resolveOld = r)) as never).mockResolvedValueOnce(page([maker('new')], 1));
+        const { wrapper, router } = await mountPage('/makers?country=UA');
+
+        await router.replace({ query: { country: 'PL' } });
+        await flush();
+        resolveOld(page([maker('old')], 1));
+        await flush();
+
+        expect(wrapper.findAllComponents({ name: 'MakerProfileCard' }).map((c) => c.props('maker').uuid)).toEqual(['new']);
+    });
+
+    it('keeps the list when "show more" fails and asks for the same page again', async () => {
+        api.list
+            .mockResolvedValueOnce(page([maker('a')], 1))
+            .mockRejectedValueOnce(new Error('offline'))
+            .mockResolvedValueOnce(page([maker('b')], 2, false));
+        const { wrapper } = await mountPage();
+        const more = () => wrapper.findAll('button').find((b) => ['Показати ще', 'Спробувати ще раз'].includes(b.text()))!;
+
+        await more().trigger('click');
+        await flush();
+        expect(wrapper.find('[role="alert"]').exists()).toBe(true);
+        expect(wrapper.findAllComponents({ name: 'MakerProfileCard' })).toHaveLength(1);
+
+        await more().trigger('click');
+        await flush();
+        expect(api.list.mock.calls.map((c) => c[0]?.page)).toEqual([1, 2, 2]);
+        expect(wrapper.findAllComponents({ name: 'MakerProfileCard' }).map((c) => c.props('maker').uuid)).toEqual(['a', 'b']);
+    });
+});

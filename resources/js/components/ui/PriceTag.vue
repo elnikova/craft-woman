@@ -28,9 +28,14 @@ const approx = computed(() =>
 const note = computed(() => {
     const date = currency.rates?.date;
     return date
-        ? t('currency.rateNote', { date: new Intl.DateTimeFormat(INTL_LOCALE[currentLocale()], { day: 'numeric', month: 'long' }).format(new Date(date)), currency: props.currency })
+        ? t('currency.rateNote', { date: new Intl.DateTimeFormat(INTL_LOCALE[currentLocale()], { day: 'numeric', month: 'long' }).format(calendarDate(date)), currency: props.currency })
         : t('currency.rateNoteUndated', { currency: props.currency });
 });
+/** "2026-12-15" is a calendar day: read as local midnight, not UTC, so it doesn't turn into the 14th in America */
+function calendarDate(iso: string): Date {
+    const [y = 1970, m = 1, d = 1] = iso.split('-').map(Number);
+    return new Date(y, m - 1, d);
+}
 const withFrom = (price: string) => (props.from ? t('common.from', { price }) : price);
 </script>
 

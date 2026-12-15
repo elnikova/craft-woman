@@ -4,6 +4,7 @@ namespace Modules\Marketplace\Presentation\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Support\PriceFilter;
+use App\Support\Search;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Gate;
@@ -55,10 +56,9 @@ class ProductController extends Controller
         }
 
         if ($term = trim($request->string('q')->toString())) {
-            // Translations are stored as JSON text, so a plain LIKE also finds English names
-            $query->where(fn ($q) => $q->whereLike('name', "%{$term}%")
-                ->orWhereLike('translations', "%{$term}%")
-                ->orWhereHas('tags', fn ($t) => $t->whereLike('name', "%{$term}%")));
+            // The name in every language, and the tags
+            $query->where(fn ($q) => Search::where($q, ['name', ...Search::translations(['name'])], $term)
+                ->orWhereHas('tags', fn ($t) => Search::where($t, ['tags.name'], $term)));
         }
 
         // Bounds for the price filter come from everything else the visitor chose
@@ -72,6 +72,8 @@ class ProductController extends Controller
             'rating' => $query->orderByRaw('rating_avg is null')->orderByDesc('rating_avg')->orderByDesc('rating_count')->orderByDesc('published_at'),
             default => $query->orderByDesc('published_at'),
         };
+        // A stable order, so "show more" never repeats or skips a product with the same price or date
+        $query->orderBy('products.uuid');
 
         return $this->presenter->page($query->paginate($request->integer('per_page', 12) ?: 12)->withQueryString())
             ->additional(['meta' => ['price_ranges' => $ranges]]);
@@ -83,7 +85,7 @@ class ProductController extends Controller
         $maker = $this->makers->summaries([$product->maker_profile_uuid])[$product->maker_profile_uuid] ?? null;
         $user = $request->user();
 
-        $publiclyVisible = $product->status->isPurchasable() && ($maker?->isApproved ?? false);
+        $publiclyVisible = $product->status->isPurchasable() && ($maker->isApproved ?? false);
         $privileged = $user !== null && ($user->isAdmin() || Gate::forUser($user)->allows('update', $product));
 
         // Hidden products are 404 for the public so their existence isn't revealed

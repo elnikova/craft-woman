@@ -70,6 +70,7 @@ class User extends Authenticatable implements HasLocalePreference
         return $this->role === Role::Admin;
     }
 
+    /** @return HasOne<MakerProfile, $this> */
     public function makerProfile(): HasOne
     {
         return $this->hasOne(MakerProfile::class, 'user_uuid');

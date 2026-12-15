@@ -53,7 +53,7 @@ Start it again after a reboot with `docker start craft-pg`. Run `psql` inside th
 
 Tests use `craft_woman_test` (set in `phpunit.xml`) and take the host, user and password from `.env`. Each test wipes and rebuilds that database, so never point it at real data.
 
-Without PostgreSQL, tests can still run on in-memory SQLite: `php artisan test --configuration=phpunit.sqlite.xml`. One test that needs PostgreSQL (case-insensitive Cyrillic search) is skipped there.
+Without PostgreSQL, tests can still run on in-memory SQLite: `php artisan test --configuration=phpunit.sqlite.xml`. Search behaves the same there: `AppServiceProvider` gives SQLite a Unicode-aware `lower()`, so Cyrillic ignores case too. PostgreSQL-only parts (trigram indexes, row locks) are skipped.
 
 ## First run (Herd)
 
@@ -83,6 +83,9 @@ DB_PORT=5432
 DB_DATABASE=craft_woman
 DB_USERNAME=postgres
 DB_PASSWORD=your-password
+
+# The seeder loads today's rates from the National Bank; false skips it when offline
+NBU_FETCH_ON_SEED=true
 ```
 
 `APP_LOCALE=uk` makes Ukrainian the API's default when a request has no `Accept-Language` header, matching the SPA. Older `.env` files have `en`.

@@ -27,13 +27,19 @@ enum OrderStatus: string
             return self::PendingPayment;
         }
 
-        $finished = count(array_filter($active, fn (GroupStatus $g) => $g->isFinished()));
-        $left = count(array_filter($active, fn (GroupStatus $g) => $g->hasLeftTheMaker()));
+        $allFinished = true;
+        $allLeft = true;
+        $anyLeft = false;
+        foreach ($active as $group) {
+            $allFinished = $allFinished && $group->isFinished();
+            $allLeft = $allLeft && $group->hasLeftTheMaker();
+            $anyLeft = $anyLeft || $group->hasLeftTheMaker();
+        }
 
         return match (true) {
-            $finished === count($active) => self::Completed,
-            $left === count($active) => self::Shipped,
-            $left > 0 => self::PartiallyShipped,
+            $allFinished => self::Completed,
+            $allLeft => self::Shipped,
+            $anyLeft => self::PartiallyShipped,
             default => self::Processing,
         };
     }

@@ -54,7 +54,11 @@ final class BookingService
             ->update(['status' => BookingStatus::Cancelled, 'cancelled_at' => now(), 'cancel_reason' => mb_substr($reason, 0, 500)]);
     }
 
-    /** Confirmed bookings of a user, newest workshop first. Pending ones live on the unpaid order. */
+    /**
+     * Confirmed bookings of a user, newest workshop first. Pending ones live on the unpaid order.
+     *
+     * @return Collection<int, WorkshopBooking>
+     */
     public function forUser(string $userUuid): Collection
     {
         return WorkshopBooking::query()

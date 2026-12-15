@@ -37,6 +37,8 @@ const lastPage = ref(1);
 const loading = ref(true);
 const loadingMore = ref(false);
 const error = ref('');
+/** A failed "show more" keeps the list and offers the button again */
+const moreError = ref('');
 
 const countryName = (code: string) => {
     try {
@@ -67,30 +69,38 @@ function resetFilters() {
     void router.replace({ query: filters.value.sort === 'newest' ? {} : { sort: filters.value.sort } });
 }
 
+/** Only the latest request may update the page: a slow answer for old filters is dropped */
+let requestId = 0;
+
 async function load(reset = true) {
+    const id = ++requestId;
+    const next = reset ? 1 : page.value + 1;
     error.value = '';
-    if (reset) {
-        loading.value = true;
-        page.value = 1;
-    } else {
-        loadingMore.value = true;
-    }
+    moreError.value = '';
+    if (reset) loading.value = true;
+    else loadingMore.value = true;
     try {
-        const res = await makersApi.list({ ...filters.value, page: page.value, per_page: 12 });
+        const res = await makersApi.list({ ...filters.value, page: next, per_page: 12 });
+        if (id !== requestId) return;
+        // The page counts only once it has arrived, so a failed "show more" can simply be retried
+        page.value = next;
         makers.value = reset ? res.data : [...makers.value, ...res.data];
         total.value = res.meta.total;
         lastPage.value = res.meta.last_page;
         if (res.meta.filters) options.value = res.meta.filters;
     } catch (e) {
-        error.value = toApiError(e).message;
+        if (id !== requestId) return;
+        if (reset) error.value = toApiError(e).message;
+        else moreError.value = toApiError(e).message;
     } finally {
-        loading.value = false;
-        loadingMore.value = false;
+        if (id === requestId) {
+            loading.value = false;
+            loadingMore.value = false;
+        }
     }
 }
 
 function loadMore() {
-    page.value += 1;
     void load(false);
 }
 
@@ -201,8 +211,9 @@ const selectClass =
                 <div class="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-x-6 gap-y-10">
                     <MakerProfileCard v-for="maker in makers" :key="maker.uuid" :maker="maker" />
                 </div>
-                <div v-if="page < lastPage" class="mt-12 flex justify-center">
-                    <BaseButton variant="secondary" :loading="loadingMore" @click="loadMore">{{ t('common.showMore') }}</BaseButton>
+                <div v-if="page < lastPage" class="mt-12 flex flex-col items-center gap-3">
+                    <p v-if="moreError" role="alert" class="m-0 text-kalyna">{{ moreError }}</p>
+                    <BaseButton variant="secondary" :loading="loadingMore" @click="loadMore">{{ moreError ? t('common.retry') : t('common.showMore') }}</BaseButton>
                 </div>
             </template>
         </div>

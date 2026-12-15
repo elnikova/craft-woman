@@ -40,7 +40,7 @@ final class ProductMediaService
     public function deleteImage(Product $product, ProductImage $image): void
     {
         $this->assertEditable($product);
-        Storage::disk(self::IMAGE_DISK)->delete($image->storage_path);
+        ImageSanitizer::delete(self::IMAGE_DISK, $image->storage_path);
         $image->delete();
     }
 
@@ -50,7 +50,7 @@ final class ProductMediaService
         $this->assertEditable($product);
 
         DB::transaction(function () use ($product, $orderedUuids) {
-            foreach (array_values($orderedUuids) as $i => $uuid) {
+            foreach ($orderedUuids as $i => $uuid) {
                 $product->images()->whereKey($uuid)->update(['sort_order' => $i]);
             }
         });

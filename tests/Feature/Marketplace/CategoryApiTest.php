@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Marketplace\Application\Services\CategoryService;
 use Modules\Marketplace\Infrastructure\Persistence\Category;
+use Modules\Marketplace\Infrastructure\Persistence\Tag;
 
 uses()->group('categories');
 
@@ -102,7 +103,7 @@ test('only admins manage categories', function () {
 });
 
 test('tag autocomplete', function () {
-    \Modules\Marketplace\Infrastructure\Persistence\Tag::resolveNames(['Ручна робота', 'ручна РОБОТА', 'вовна', '']);
+    Tag::resolveNames(['Ручна робота', 'ручна РОБОТА', 'вовна', '']);
 
     $this->getJson('/api/v1/tags?q=ру')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.name', 'ручна робота');
     $this->getJson('/api/v1/tags')->assertJsonCount(2, 'data');

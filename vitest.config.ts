@@ -15,6 +15,8 @@ export default defineConfig({
         include: ["resources/js/**/*.spec.ts"],
         setupFiles: ["resources/js/__tests__/setup.ts"],
         restoreMocks: true,
+        // One jsdom per worker instead of one per file (files stay isolated): noticeably faster
+        pool: "vmThreads",
         // Intl output (dates, prices) must not depend on the machine running the tests
         env: { TZ: "UTC" },
     },

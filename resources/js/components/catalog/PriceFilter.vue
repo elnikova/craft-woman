@@ -2,38 +2,63 @@
 import { computed, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '@/components/ui/BaseButton.vue';
+import { useCurrencyStore } from '@/stores/currency';
 import type { Currency, PriceQuery, PriceRange } from '@/types/product';
 
 /**
- * "From – to" in one currency. Prices aren't converted, so the currency is part of the filter;
- * without a choice it is the currency most listings use. Placeholders show the real bounds.
+ * "From – to" in one currency; without a choice it is the currency most listings use.
+ * When the visitor picked a display currency in the header, the first choice is "≈ that currency":
+ * the range then covers listings in every currency, converted at NBU rates (`convert=1`).
+ * Placeholders show the real bounds.
  */
 const props = withDefaults(defineProps<{ ranges: PriceRange[]; value: PriceQuery; inline?: boolean }>(), { inline: false });
 const emit = defineEmits<{ apply: [value: PriceQuery] }>();
 const { t } = useI18n();
 const id = useId();
 
-const currency = ref<Currency | ''>('');
+const rates = useCurrencyStore();
+/** Select value of the converted mode */
+const APPROX = 'approx';
+const currency = ref<Currency | '' | typeof APPROX>('');
 const min = ref('');
 const max = ref('');
 const error = ref('');
 
+/** The visitor's display currency, when listings come in others too and rates are known */
+const approxIn = computed<Currency | null>(() => {
+    const to = rates.display;
+    if (!to || !rates.available || props.ranges.length === 0) return null;
+    return props.ranges.some((r) => r.currency !== to) ? to : null;
+});
 const options = computed(() => {
-    const list = props.ranges.map((r) => r.currency);
+    const list: (Currency | typeof APPROX)[] = props.ranges.map((r) => r.currency);
     // Keep the chosen currency even if nothing in it matches the other filters right now
-    if (props.value.currency && !list.includes(props.value.currency)) list.push(props.value.currency);
+    if (props.value.currency && !props.value.convert && !list.includes(props.value.currency)) list.push(props.value.currency);
+    if (approxIn.value) list.unshift(APPROX);
     return list;
 });
-const chosen = computed<Currency | undefined>(() => (currency.value || options.value[0]) as Currency | undefined);
-const bounds = computed(() => props.ranges.find((r) => r.currency === chosen.value));
+const first = computed(() => options.value[0]);
+const selected = computed(() => currency.value || first.value);
+const approx = computed(() => selected.value === APPROX && approxIn.value !== null);
+const chosen = computed<Currency | undefined>(() => (approx.value ? approxIn.value! : (selected.value as Currency | undefined)));
+/** Real bounds; in the converted mode the lowest and highest of all currencies, converted */
+const bounds = computed(() => {
+    if (!approx.value) return props.ranges.find((r) => r.currency === chosen.value);
+    const to = approxIn.value!;
+    const conv = (minor: number, from: Currency) => (from === to ? minor : rates.convert(minor, from));
+    const lows = props.ranges.map((r) => conv(r.min_amount_minor, r.currency)).filter((v): v is number => v !== null);
+    const highs = props.ranges.map((r) => conv(r.max_amount_minor, r.currency)).filter((v): v is number => v !== null);
+    return lows.length ? { currency: to, count: 0, min_amount_minor: Math.min(...lows), max_amount_minor: Math.max(...highs) } : undefined;
+});
 const active = computed(() => !!props.value.currency);
+const label = (c: Currency | typeof APPROX) => (c === APPROX ? t('priceFilter.approx', { currency: approxIn.value }) : c);
 
 const whole = (minor: number, up: boolean) => String(up ? Math.ceil(minor / 100) : Math.floor(minor / 100));
 
 watch(
     () => props.value,
     (v) => {
-        currency.value = v.currency ?? '';
+        currency.value = v.convert ? APPROX : (v.currency ?? '');
         min.value = v.price_min ?? '';
         max.value = v.price_max ?? '';
         error.value = '';
@@ -57,7 +82,7 @@ function submit() {
         emit('apply', {});
         return;
     }
-    emit('apply', { currency: chosen.value, price_min: lo || undefined, price_max: hi || undefined });
+    emit('apply', { currency: chosen.value, price_min: lo || undefined, price_max: hi || undefined, convert: approx.value ? '1' : undefined });
 }
 
 function clear() {
@@ -87,10 +112,10 @@ function clear() {
                 v-model="currency"
                 class="h-11 rounded-control border-[1.5px] border-line-strong bg-white px-2 text-[15px] text-ink focus:border-plum focus:outline-none"
             >
-                <option value="">{{ options[0] }}</option>
-                <option v-for="c in options.slice(1)" :key="c" :value="c">{{ c }}</option>
+                <option value="">{{ label(options[0]!) }}</option>
+                <option v-for="c in options.slice(1)" :key="c" :value="c">{{ label(c) }}</option>
             </select>
-            <span v-else class="text-[15px] text-ink-muted">{{ chosen }}</span>
+            <span v-else class="text-[15px] text-ink-muted">{{ approx ? label(APPROX) : chosen }}</span>
             <label :for="`${id}-min`" class="sr-only">{{ t('priceFilter.from') }}</label>
             <input
                 :id="`${id}-min`"
@@ -121,6 +146,7 @@ function clear() {
             </div>
         </div>
         <p v-if="error" :id="`${id}-err`" role="alert" class="m-0 text-[15px] text-kalyna">{{ error }}</p>
+        <p v-else-if="approx" class="m-0 text-sm text-ink-muted">{{ t('priceFilter.approxNote') }}</p>
         <p v-else-if="options.length > 1 && !inline" class="m-0 text-sm text-ink-muted">{{ t('priceFilter.oneCurrency') }}</p>
     </form>
 </template>

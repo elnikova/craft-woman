@@ -2,7 +2,9 @@
 
 namespace Modules\Marketplace\Application\Services;
 
+use App\Contracts\ExchangeRates;
 use Carbon\CarbonImmutable;
+use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Modules\Marketplace\Domain\Currency;
@@ -12,7 +14,7 @@ use RuntimeException;
  * Exchange rates for display only: "≈ 1 150 ₴" next to a price set in euros.
  * Source: the National Bank of Ukraine, which publishes every supported currency against the hryvnia.
  */
-class ExchangeRateService
+class ExchangeRateService implements ExchangeRates
 {
     public const SOURCE_URL = 'https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?json';
 
@@ -40,7 +42,7 @@ class ExchangeRateService
             $rates[$currency->value] = [
                 'currency' => $currency->value,
                 'uah_per_unit' => (float) $row['rate'],
-                'rate_date' => isset($row['exchangedate']) ? CarbonImmutable::createFromFormat('d.m.Y', $row['exchangedate'])->toDateString() : null,
+                'rate_date' => $this->rateDate($row['exchangedate'] ?? null),
                 'created_at' => now(),
                 'updated_at' => now(),
             ];
@@ -71,9 +73,36 @@ class ExchangeRateService
         ];
     }
 
+    public function uahPerUnit(): ?array
+    {
+        return $this->current()['rates'] ?? null;
+    }
+
+    /** "15.12.2026" as published by the bank; anything else is stored without a date rather than failing the update */
+    private function rateDate(mixed $value): ?string
+    {
+        if (! is_string($value)) {
+            return null;
+        }
+        try {
+            $date = CarbonImmutable::createFromFormat('!d.m.Y', $value);
+        } catch (InvalidFormatException) {
+            return null;
+        }
+
+        return $date && $date->format('d.m.Y') === $value ? $date->toDateString() : null;
+    }
+
     /** @return list<Currency> */
     private function foreign(): array
     {
-        return array_values(array_filter(Currency::cases(), fn ($c) => $c !== Currency::UAH));
+        $foreign = [];
+        foreach (Currency::cases() as $currency) {
+            if ($currency !== Currency::UAH) {
+                $foreign[] = $currency;
+            }
+        }
+
+        return $foreign;
     }
 }

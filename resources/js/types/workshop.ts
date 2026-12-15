@@ -25,6 +25,8 @@ export interface WorkshopCard {
     description: string | null;
     content_locale: 'uk' | 'en';
     cover_url: string | null;
+    /** Longest side 640 px: for cards and lists */
+    cover_thumb_url?: string | null;
     price: Money;
     format: WorkshopFormat;
     timezone: string;

@@ -3,9 +3,13 @@
 namespace App\Providers;
 
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Events\ConnectionEstablished;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Pdo\Sqlite;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -17,6 +21,30 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->rateLimits();
+        $this->unicodeLowerOnSqlite();
+
+        // Development and tests fail loudly on lazy loading (N+1), unknown attributes and missing ones
+        Model::shouldBeStrict(! $this->app->isProduction());
+    }
+
+    /**
+     * SQLite's lower() folds only ASCII letters; search (App\Support\Search) relies on it for Cyrillic.
+     * A user function with the same name replaces the built-in one for this connection.
+     */
+    private function unicodeLowerOnSqlite(): void
+    {
+        Event::listen(ConnectionEstablished::class, function (ConnectionEstablished $event) {
+            if ($event->connection->getDriverName() !== 'sqlite') {
+                return;
+            }
+            $pdo = $event->connection->getPdo();
+            $lower = fn ($value) => $value === null ? null : mb_strtolower((string) $value);
+            if ($pdo instanceof Sqlite) {
+                $pdo->createFunction('lower', $lower, 1, \PDO::SQLITE_DETERMINISTIC);
+            } else {
+                $pdo->sqliteCreateFunction('lower', $lower, 1, \PDO::SQLITE_DETERMINISTIC);
+            }
+        });
     }
 
     /**

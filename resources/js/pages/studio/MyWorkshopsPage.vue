@@ -88,7 +88,7 @@ onMounted(load);
                     :to="{ name: 'studio-workshop', params: { uuid: w.uuid } }"
                     class="flex flex-wrap items-center gap-5 rounded-card border border-line p-4 text-inherit no-underline hover:border-plum"
                 >
-                    <ProductCover :uuid="w.uuid" :name="w.name" :src="w.cover_url" ratio="wide" class="!w-32 shrink-0" />
+                    <ProductCover :uuid="w.uuid" :name="w.name" :src="w.cover_thumb_url ?? w.cover_url" ratio="wide" class="!w-32 shrink-0" />
                     <div class="min-w-0 flex-[1_1_240px]">
                         <div class="text-lg font-semibold text-plum">{{ w.name }}</div>
                         <div class="mt-1 text-sm text-ink-muted">

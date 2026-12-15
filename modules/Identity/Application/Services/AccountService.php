@@ -4,6 +4,7 @@ namespace Modules\Identity\Application\Services;
 
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /** The signed-in user's own account settings. */
 class AccountService
@@ -26,7 +27,7 @@ class AccountService
     /** Changes the password and signs the user out everywhere except the current session. */
     public function changePassword(User $user, string $password, ?string $currentSessionId): void
     {
-        $user->forceFill(['password' => $password])->setRememberToken(null);
+        $user->forceFill(['password' => $password])->setRememberToken(Str::random(60));
         $user->save();
 
         $this->dropSessions($user, except: $currentSessionId);

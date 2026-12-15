@@ -124,7 +124,7 @@ async function confirmNote(w: WorkshopEditor) {
         <ul v-else class="mt-8 mb-0 flex list-none flex-col gap-4 p-0">
             <li v-for="w in items" :key="w.uuid" class="rounded-card border border-line p-5">
                 <div class="flex flex-wrap gap-5">
-                    <ProductCover :uuid="w.uuid" :name="w.name" :src="w.cover_url" ratio="wide" class="!w-44 shrink-0" />
+                    <ProductCover :uuid="w.uuid" :name="w.name" :src="w.cover_thumb_url ?? w.cover_url" ratio="wide" class="!w-44 shrink-0" />
                     <div class="min-w-0 flex-[1_1_320px]">
                         <RouterLink :to="{ name: 'workshop', params: { slug: w.slug } }" class="text-xl font-semibold text-plum">{{ w.name }}</RouterLink>
                         <div class="mt-1 text-[15px] text-ink-muted">
