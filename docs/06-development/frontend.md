@@ -188,11 +188,19 @@ Every menu item now leads to a real page. The `/account/soon/:section` placehold
 | `/account/admin/makers` | admin | review queue: publish, return for changes (with a note), suspend, reinstate |
 
 Demo data: `php artisan migrate:fresh --seed` — admin `admin@craftwoman.local` / `admin123`,
-makers `oksana@`, `marko@`, `iryna@`, `luka@`, `sofia@craftwoman.local` / `password` (Sofia is pending review).
+makers `oksana@`, `marko@`, `iryna@`, `luka@`, `olena@` (Warsaw, Poland), `sofia@craftwoman.local` / `password` (Sofia is pending review).
 
 ## Open questions
 
 Open product questions and technical gaps are tracked in [roadmap.md](../07-status/roadmap.md).
+
+## Prices and currency
+
+Show prices with `<PriceTag :amount-minor :currency>` (`components/ui/PriceTag.vue`), not `formatPrice`, wherever a visitor browses. When the visitor picked a currency in the header (`stores/currency`, kept in `localStorage`), it shows **"≈ 1 358 ₴"** with the listed price underneath; `charged` (cart, checkout) keeps the real amount first. Studio, admin and order pages show the listed currency only. Rates: `GET /exchange-rates`; locally `php artisan rates:update` (the seeder falls back to rough rates when the bank is unreachable).
+
+## Navigation
+
+The header marks the current section with `aria-current` (`page` on the list, `true` on pages inside it, such as a product in Products) and an underline. Add new public routes to the item's `section` list in `AppHeader.vue`.
 
 ## Tests
 
@@ -204,7 +212,7 @@ Specs live in `resources/js/__tests__/` (`utils`, `api`, `stores`, `components`)
 - API modules are mocked with `vi.mock('@/api/…')`; tests never reach the network.
 - Assert on what the user gets — visible text in Ukrainian, `aria-*` attributes, emitted events — rather than on component internals.
 
-Covered so far: formatting and plurals, price filter and payment deadline helpers, notification texts and links, API error mapping, the favorites and notifications stores, and the price filter, favorite button, ratings, notification bell, review section and post card components.
+Covered so far: formatting and plurals, the currency store and price tag, header navigation, maker directory filters, price filter and payment deadline helpers, notification texts and links, API error mapping, the favorites and notifications stores, and the price filter, favorite button, ratings, notification bell, review section and post card components.
 
 ## Before a pull request
 

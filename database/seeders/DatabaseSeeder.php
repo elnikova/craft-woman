@@ -21,6 +21,9 @@ class DatabaseSeeder extends Seeder
         // Marketplace categories
         $this->call(CategorySeeder::class);
 
+        // Exchange rates for approximate prices in the visitor's currency
+        $this->call(ExchangeRateSeeder::class);
+
         // Demo makers (approved + one pending review)
         $this->call(MakerSeeder::class);
 

@@ -12,7 +12,8 @@ import MakerAvatar from '@/components/makers/MakerAvatar.vue';
 import { productsApi } from '@/api/products';
 import { toApiError } from '@/api/http';
 import type { Product } from '@/types/product';
-import { formatPrice, plural } from '@/utils/format';
+import { plural } from '@/utils/format';
+import PriceTag from '@/components/ui/PriceTag.vue';
 import { useCartStore } from '@/stores/cart';
 
 const cart = useCartStore();
@@ -147,7 +148,7 @@ watch(() => props.slug, load, { immediate: true });
                 <div class="flex flex-col gap-5">
                     <h1 class="font-flair m-0 text-[36px] leading-tight font-bold tracking-[-0.015em] text-plum md:text-[44px]" :lang="product.content_locale">{{ product.name }}</h1>
                     <RatingBadge :rating="product.rating" link />
-                    <div v-if="price" class="text-3xl font-bold text-plum">{{ formatPrice(price.amount_minor, price.currency) }}</div>
+                    <PriceTag v-if="price" :amount-minor="price.amount_minor" :currency="price.currency" class="text-3xl font-bold text-plum" />
 
                     <fieldset v-if="product.variants.length > 1" class="m-0 border-0 p-0">
                         <legend class="mb-2 text-[15px] font-semibold text-ink">{{ t('product.variant') }}</legend>

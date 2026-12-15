@@ -4,7 +4,8 @@ import FavoriteButton from '@/components/products/FavoriteButton.vue';
 import ProductCover from '@/components/products/ProductCover.vue';
 import type { CourseCard } from '@/types/course';
 import { accessLabel } from '@/utils/course';
-import { formatPrice, plural } from '@/utils/format';
+import { plural } from '@/utils/format';
+import PriceTag from '@/components/ui/PriceTag.vue';
 
 defineProps<{ course: CourseCard }>();
 const { t } = useI18n();
@@ -32,7 +33,7 @@ const { t } = useI18n();
                 <span>{{ accessLabel(course) }}</span>
                 <span>{{ course.certificate_enabled ? t('courses.certificate') : t('courses.noCertificate') }}</span>
             </div>
-            <div class="mt-auto pt-2 text-lg font-bold text-plum">{{ formatPrice(course.price.amount_minor, course.price.currency) }}</div>
+            <PriceTag :amount-minor="course.price.amount_minor" :currency="course.price.currency" class="mt-auto pt-2 text-lg font-bold text-plum" />
         </div>
     </article>
 </template>

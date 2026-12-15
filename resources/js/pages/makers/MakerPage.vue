@@ -36,11 +36,17 @@ const notFound = ref(false);
 const error = ref('');
 
 const storyParagraphs = computed(() => (maker.value?.story ?? '').split(/\n{2,}/).filter(Boolean));
-const since = computed(() =>
-    maker.value?.approved_at
-        ? new Intl.DateTimeFormat(INTL_LOCALE[currentLocale()], { month: 'long', year: 'numeric' }).format(new Date(maker.value.approved_at))
-        : null,
-);
+/**
+ * "з грудня 2026 р.": Ukrainian needs the month in the genitive case. Intl gives it only next to a day
+ * ("1 грудня"), so the month is taken from that format; English is the same either way.
+ */
+const since = computed(() => {
+    if (!maker.value?.approved_at) return null;
+    const date = new Date(maker.value.approved_at);
+    const month = new Intl.DateTimeFormat(INTL_LOCALE[currentLocale()], { day: 'numeric', month: 'long' }).formatToParts(date).find((p) => p.type === 'month')?.value;
+
+    return month ? { month, year: date.getFullYear() } : null;
+});
 
 async function load() {
     loading.value = true;
@@ -110,7 +116,14 @@ watch(() => props.slug, load, { immediate: true });
 
         <section class="tx-linen relative overflow-hidden bg-lavender-100">
             <StarOrnament :size="260" class="absolute top-10 right-10 hidden lg:block" />
-            <div class="relative mx-auto flex max-w-[1280px] flex-wrap items-end gap-10 px-6 pt-12 pb-14 md:px-8">
+            <nav :aria-label="t('maker.breadcrumb')" class="relative mx-auto max-w-[1280px] px-6 pt-6 text-[15px] text-ink-muted md:px-8">
+                <ol class="m-0 flex list-none flex-wrap gap-2 p-0">
+                    <li><RouterLink :to="{ name: 'makers' }" class="text-plum">{{ t('makers.title') }}</RouterLink></li>
+                    <li aria-hidden="true">/</li>
+                    <li aria-current="page" class="text-ink-soft">{{ maker.display_name }}</li>
+                </ol>
+            </nav>
+            <div class="relative mx-auto flex max-w-[1280px] flex-wrap items-end gap-10 px-6 pt-6 pb-14 md:px-8">
                 <MakerAvatar :uuid="maker.uuid" :name="maker.display_name" :src="maker.avatar_url" class="w-[220px] shrink-0" />
                 <div class="min-w-0 flex-[1_1_360px]">
                     <h1 class="font-flair m-0 text-[44px] leading-tight font-bold tracking-[-0.02em] text-plum md:text-[60px]">
@@ -118,12 +131,11 @@ watch(() => props.slug, load, { immediate: true });
                     </h1>
                     <p class="mt-3 mb-0 flex flex-wrap gap-x-4 gap-y-1 text-lg text-ink-soft">
                         <span v-if="maker.city">{{ maker.city }}</span>
-                        <span v-if="since">{{ t('maker.since', { date: since }) }}</span>
+                        <span v-if="since">{{ t('maker.since', since) }}</span>
                     </p>
                     <p v-if="maker.bio" class="mt-5 mb-0 max-w-[620px] text-xl leading-normal text-ink">{{ maker.bio }}</p>
-                    <div class="mt-7 flex flex-wrap gap-3">
-                        <FollowButton v-if="isPublic" :slug="maker.slug" />
-                        <BaseButton variant="secondary" :to="{ name: 'makers' }">{{ t('maker.allMakers') }}</BaseButton>
+                    <div v-if="isPublic" class="mt-7 flex flex-wrap gap-3">
+                        <FollowButton :slug="maker.slug" />
                     </div>
                 </div>
             </div>

@@ -1,10 +1,10 @@
 import { http } from './http';
-import type { MakerProfile, MakerProfilePayload, MakerStatus } from '@/types/maker';
+import type { MakerFilterOptions, MakerProfile, MakerProfilePayload, MakerQuery, MakerStatus } from '@/types/maker';
 import type { Paginated, Wrapped } from '@/types/user';
 
 export const makersApi = {
-    async list(params: { page?: number; per_page?: number; q?: string; city?: string } = {}): Promise<Paginated<MakerProfile>> {
-        const { data } = await http.get<Paginated<MakerProfile>>('/makers', { params });
+    async list(params: MakerQuery & { page?: number; per_page?: number } = {}): Promise<Paginated<MakerProfile> & { meta: { filters?: MakerFilterOptions } }> {
+        const { data } = await http.get<Paginated<MakerProfile> & { meta: { filters?: MakerFilterOptions } }>('/makers', { params });
         return data;
     },
 

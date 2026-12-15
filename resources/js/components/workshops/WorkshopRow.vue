@@ -3,7 +3,8 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import FavoriteButton from '@/components/products/FavoriteButton.vue';
 import type { WorkshopCard } from '@/types/workshop';
-import { formatPrice, plural } from '@/utils/format';
+import { plural } from '@/utils/format';
+import PriceTag from '@/components/ui/PriceTag.vue';
 import { dateBlock } from '@/utils/workshop';
 
 const { t } = useI18n();
@@ -41,7 +42,7 @@ const place = computed(() => (props.workshop.format === 'online' ? t('workshop.o
             {{ workshop.format === 'online' ? t('workshop.online') : t('workshop.offline') }}
         </div>
         <div class="w-[160px] text-[15px]" :class="left > 0 && left <= 3 ? 'font-semibold text-warning-ink' : 'text-ink-muted'">{{ seats }}</div>
-        <div class="w-20 text-lg font-bold text-plum">{{ formatPrice(workshop.price.amount_minor, workshop.price.currency) }}</div>
+        <PriceTag :amount-minor="workshop.price.amount_minor" :currency="workshop.price.currency" class="w-24 text-lg font-bold text-plum" />
         <!-- Above the row-wide link -->
         <FavoriteButton :uuid="workshop.uuid" :name="workshop.name" kind="workshop" class="relative z-10 ring-1 ring-line" />
     </li>

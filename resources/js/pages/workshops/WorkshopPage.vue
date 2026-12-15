@@ -13,7 +13,8 @@ import { toApiError } from '@/api/http';
 import { countryName } from '@/utils/orderStatus';
 import { useCartStore } from '@/stores/cart';
 import type { WorkshopDetail } from '@/types/workshop';
-import { formatPrice, plural } from '@/utils/format';
+import { plural } from '@/utils/format';
+import PriceTag from '@/components/ui/PriceTag.vue';
 import { dateBlock, differsFromBrowser, downloadIcs, icsFor, sessionLabel, zoneName } from '@/utils/workshop';
 
 const props = defineProps<{ slug: string }>();
@@ -144,7 +145,7 @@ watch(() => props.slug, load, { immediate: true });
 
                     <!-- Buyer -->
                     <div v-else-if="w.status === 'published'" class="mt-2 flex flex-col gap-3">
-                        <div class="text-[32px] font-bold text-plum">{{ formatPrice(w.price.amount_minor, w.price.currency) }}</div>
+                        <PriceTag :amount-minor="w.price.amount_minor" :currency="w.price.currency" class="text-[32px] font-bold text-plum" />
                         <p v-if="closedReason" class="m-0 rounded-[10px] bg-white px-4 py-3 text-[15px] font-semibold text-ink">{{ closedReason }}</p>
                         <template v-else>
                             <p class="m-0 text-[15px]" :class="w.seats_left <= 3 ? 'font-semibold text-warning-ink' : 'text-ink-soft'">

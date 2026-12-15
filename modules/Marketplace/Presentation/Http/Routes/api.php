@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Marketplace\Presentation\Http\Controllers\Admin\CategoryController;
 use Modules\Marketplace\Presentation\Http\Controllers\Admin\ProductReviewController;
 use Modules\Marketplace\Presentation\Http\Controllers\CatalogTaxonomyController;
+use Modules\Marketplace\Presentation\Http\Controllers\ExchangeRateController;
 use Modules\Marketplace\Presentation\Http\Controllers\FavoriteController;
 use Modules\Marketplace\Presentation\Http\Controllers\Maker\MyProductController;
 use Modules\Marketplace\Presentation\Http\Controllers\Maker\MyProductMediaController;
@@ -13,6 +14,7 @@ use Modules\Marketplace\Presentation\Http\Controllers\ProductController;
 
 Route::get('/categories', [CatalogTaxonomyController::class, 'categories'])->name('categories.index');
 Route::get('/tags', [CatalogTaxonomyController::class, 'tags'])->name('tags.index');
+Route::get('/exchange-rates', ExchangeRateController::class)->name('exchange-rates');
 Route::get('/products', [ProductController::class, 'index'])->name('products.index');
 Route::get('/products/{slug}', [ProductController::class, 'show'])->name('products.show');
 

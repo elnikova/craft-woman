@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PriceTag from '@/components/ui/PriceTag.vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -184,7 +185,7 @@ onMounted(loadQuote);
                 </div>
                 <div class="flex items-baseline justify-between border-t border-lavender-200 pt-3">
                     <span class="font-semibold">{{ t('checkout.total') }}</span>
-                    <span class="text-2xl font-bold text-plum">{{ formatPrice(quote.total.amount_minor, quote.currency) }}</span>
+                    <PriceTag :amount-minor="quote.total.amount_minor" :currency="quote.currency" charged class="text-right text-2xl font-bold text-plum" />
                 </div>
                 <p v-if="quote.groups.length > 1" class="m-0 text-sm text-ink-muted">
                     {{ t('checkout.splitNote') }}

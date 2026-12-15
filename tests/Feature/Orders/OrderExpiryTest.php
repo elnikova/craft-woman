@@ -110,7 +110,8 @@ test('the deadline is fixed at checkout even if the setting changes later', func
 
 test('expiry and payment reminders run every five minutes from the scheduler', function () {
     Artisan::call('schedule:list');
+    // Columns are padded to the widest schedule, so any whitespace between the fields
     expect(Artisan::output())
-        ->toMatch('#\*/5\s+\* \* \* \*\s+php artisan orders:expire-unpaid#')
-        ->toMatch('#\*/5\s+\* \* \* \*\s+php artisan orders:remind-unpaid#');
+        ->toMatch('#\*/5\s+\*\s+\*\s+\*\s+\*\s+php artisan orders:expire-unpaid#')
+        ->toMatch('#\*/5\s+\*\s+\*\s+\*\s+\*\s+php artisan orders:remind-unpaid#');
 });

@@ -34,10 +34,10 @@ Open **http://localhost:8080**.
 | Who | E-mail | Password |
 |---|---|---|
 | Administrator | `admin@craftwoman.local` | `admin123` |
-| Makers (approved) | `oksana@`, `marko@`, `iryna@`, `luka@craftwoman.local` | `password` |
+| Makers (approved) | `oksana@`, `marko@`, `iryna@`, `luka@`, `olena@craftwoman.local` | `password` |
 | Maker (in review) | `sofia@craftwoman.local` | `password` |
 
-Luka accepts prepayment only (no cash on delivery), and Iryna doesn't ship abroad — handy for testing checkout rules. Seeders also create categories, products, two courses (Oksana, Iryna) and three upcoming workshops (Marko, Oksana online, Iryna). Workshop dates are relative to the day you seed, so re-seed if they have passed.
+Luka accepts prepayment only (no cash on delivery), Iryna doesn't ship abroad, and Olena lives in Poland (for the location filter on the makers page) — handy for testing checkout rules. Seeders also create categories, products, two courses (Oksana, Iryna) and three upcoming workshops (Marko, Oksana online, Iryna). Workshop dates are relative to the day you seed, so re-seed if they have passed.
 
 There's no real payment yet. An unpaid order has a **«Оплатити (тестова оплата)»** button that marks it paid. It works only in the `local` and `testing` environments.
 

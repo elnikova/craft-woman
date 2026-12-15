@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Product } from '@/types/product';
-import { formatPrice } from '@/utils/format';
+import PriceTag from '@/components/ui/PriceTag.vue';
 import ProductCover from './ProductCover.vue';
 import FavoriteButton from './FavoriteButton.vue';
 import RatingBadge from '@/components/reviews/RatingBadge.vue';
@@ -11,12 +11,12 @@ const props = defineProps<{ product: Product }>();
 const { t } = useI18n();
 
 /** "from …" when variants have different prices */
-const priceLabel = computed(() => {
+const priceFrom = computed(() => {
     const prices = props.product.variants.map((v) => v.price.amount_minor);
-    const min = prices.length ? Math.min(...prices) : props.product.price.amount_minor;
-    const from = prices.length > 1 && new Set(prices).size > 1;
-    const price = formatPrice(min, props.product.price.currency);
-    return from ? t('common.from', { price }) : price;
+    return {
+        amount: prices.length ? Math.min(...prices) : props.product.price.amount_minor,
+        from: prices.length > 1 && new Set(prices).size > 1,
+    };
 });
 
 const soldOut = computed(() => !props.product.is_digital && props.product.variants.length > 0 && props.product.variants.every((v) => !v.in_stock));
@@ -41,8 +41,8 @@ const soldOut = computed(() => !props.product.is_digital && props.product.varian
         <RouterLink v-if="product.maker" :to="{ name: 'maker', params: { slug: product.maker.slug } }" class="text-sm text-ink-muted no-underline hover:text-plum">
             {{ product.maker.display_name }}
         </RouterLink>
-        <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-lg font-bold text-plum">{{ priceLabel }}</span>
+        <div class="flex flex-wrap items-end justify-between gap-2">
+            <PriceTag :amount-minor="priceFrom.amount" :currency="product.price.currency" :from="priceFrom.from" class="text-lg font-bold text-plum" />
             <RatingBadge :rating="product.rating" class="!text-sm" />
         </div>
     </article>

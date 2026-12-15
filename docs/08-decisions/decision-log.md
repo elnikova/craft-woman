@@ -127,6 +127,10 @@ Ukrainian is the default with no URL prefix; English is under `/en`. Maker conte
 
 Returning something for changes, suspending a maker or taking a listing off sale needs a **free-text note of at least 5 characters**, shown to the maker. There are no predefined reasons yet.
 
+## 2026-12-07 — Display currency
+
+Visitors pick a currency in the header; prices show as **"≈ amount"** with the listed price underneath. Rates come from the **National Bank of Ukraine** (it publishes EUR and USD against UAH; the ECB has no hryvnia), stored in `exchange_rates` and refreshed by `rates:update` at 08:00 and 17:00 Kyiv time. Conversions are **display only**: carts, orders and payments keep the listing currency, and cart and checkout show the charged amount first. Without rates the switcher is hidden and prices stay as listed.
+
 ## Still open
 
 | # | Question | Where |

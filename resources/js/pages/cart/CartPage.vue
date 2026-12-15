@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PriceTag from '@/components/ui/PriceTag.vue';
+import { useCurrencyStore } from '@/stores/currency';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { labelMap, localePath } from '@/i18n';
@@ -13,6 +15,7 @@ import { formatPrice, plural } from '@/utils/format';
 
 const auth = useAuthStore();
 const { t } = useI18n();
+const currency = useCurrencyStore();
 const store = useCartStore();
 const cart = computed(() => store.cart);
 const busy = ref<string | null>(null);
@@ -138,9 +141,10 @@ onMounted(() => store.load().catch(() => undefined));
             <aside class="flex flex-col gap-4 rounded-card bg-lavender-50 p-6 lg:sticky lg:top-6">
                 <div class="flex items-baseline justify-between">
                     <span class="text-ink-muted">{{ plural(cart.items_count, 'items') }}</span>
-                    <span class="text-2xl font-bold text-plum">{{ formatPrice(cart.subtotal_minor, cart.currency ?? 'EUR') }}</span>
+                    <PriceTag :amount-minor="cart.subtotal_minor" :currency="cart.currency ?? 'EUR'" charged class="text-right text-2xl font-bold text-plum" />
                 </div>
                 <p class="m-0 text-sm text-ink-muted">{{ t('cart.deliveryNote') }}</p>
+                <p v-if="cart.currency && currency.display && currency.display !== cart.currency" class="m-0 text-sm text-ink-muted">{{ t('currency.payIn', { currency: cart.currency }) }}</p>
                 <p v-if="cart.has_issues" class="m-0 text-sm font-semibold text-kalyna">{{ t('cart.fixIssues') }}</p>
                 <BaseButton size="lg" block :to="cart.has_issues ? undefined : checkoutTo" :disabled="cart.has_issues">{{ t('cart.checkout') }}</BaseButton>
                 <p v-if="!auth.isAuthenticated" class="m-0 text-sm text-ink-muted">{{ t('cart.loginNote') }}</p>

@@ -14,7 +14,7 @@ import { toApiError } from '@/api/http';
 import { useCartStore } from '@/stores/cart';
 import type { CourseDetail } from '@/types/course';
 import { accessLabel } from '@/utils/course';
-import { formatPrice } from '@/utils/format';
+import PriceTag from '@/components/ui/PriceTag.vue';
 import { formatDate } from '@/utils/orderStatus';
 
 const props = defineProps<{ slug: string }>();
@@ -170,7 +170,7 @@ watch(() => props.slug, load, { immediate: true });
                         <p v-if="enrollment && !enrollment.has_access" class="m-0 rounded-[10px] bg-notice-bg px-4 py-3 text-[15px] text-notice-ink">
                             {{ t('coursePage.expired', { date: formatDate(enrollment.expires_at) }) }}
                         </p>
-                        <div class="text-[32px] font-bold text-plum">{{ formatPrice(course.price.amount_minor, course.price.currency) }}</div>
+                        <PriceTag :amount-minor="course.price.amount_minor" :currency="course.price.currency" class="text-[32px] font-bold text-plum" />
                         <div class="flex flex-wrap items-center gap-3">
                             <BaseButton v-if="!inCart" size="lg" :loading="adding" @click="addToCart">
                                 {{ enrollment ? t('coursePage.buyAgain') : t('coursePage.addToCart') }}

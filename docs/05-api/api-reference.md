@@ -53,7 +53,7 @@ Run `php artisan route:list --path=api` for the live list. This document groups 
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
-| GET | `/makers` | — | approved makers |
+| GET | `/makers` | — | approved makers: `q` (name, bio, story, city, translations, tags and categories of published products), `country`, `city`, `craft` (category slug), `sort=newest\|rating\|name`; `meta.filters` lists countries, cities and crafts of all public makers with counts |
 | GET | `/makers/{slug}` | — | maker page |
 | GET | `/me/maker-profile` | user | own studio profile |
 | PUT | `/me/maker-profile` | user | create or update it (delivery fees, COD, translations) |
@@ -67,6 +67,7 @@ Run `php artisan route:list --path=api` for the live list. This document groups 
 |---|---|---|---|
 | GET | `/categories` | — | category tree |
 | GET | `/tags` | — | tags |
+| GET | `/exchange-rates` | — | NBU rates against UAH for approximate prices: `{base, rates, date, source}`, `null` until loaded. Display only, never used for payments |
 | GET | `/products` | — | `?q=&category=&maker=&type=physical\|digital&sort=newest\|price_asc\|price_desc\|rating` + price filter |
 | GET | `/products/{slug}` | — | product page |
 | GET | `/me/products` | maker | own products (`?status=`) |

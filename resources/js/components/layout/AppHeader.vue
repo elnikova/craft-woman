@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import AppLogo from './AppLogo.vue';
 import LocaleSwitcher from './LocaleSwitcher.vue';
+import CurrencySwitcher from './CurrencySwitcher.vue';
 import OrnamentBand from '@/components/ornament/OrnamentBand.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import NotificationBell from '@/components/notifications/NotificationBell.vue';
@@ -15,16 +16,25 @@ const auth = useAuthStore();
 const cart = useCartStore();
 const favorites = useFavoritesStore();
 const router = useRouter();
+const route = useRoute();
 const menuOpen = ref(false);
 const { t } = useI18n();
 
+/** `section` lists the routes that belong to the item, so a product page keeps "Products" highlighted */
 const nav = computed(() => [
-    { label: t('nav.makers'), to: { name: 'makers' } },
-    { label: t('nav.products'), to: { name: 'catalog' } },
-    { label: t('nav.courses'), to: { name: 'courses' } },
-    { label: t('nav.workshops'), to: { name: 'workshops' } },
-    { label: t('nav.community'), to: { name: 'community' } },
+    { label: t('nav.makers'), to: { name: 'makers' }, section: ['makers', 'maker'] },
+    { label: t('nav.products'), to: { name: 'catalog' }, section: ['catalog', 'product'] },
+    { label: t('nav.courses'), to: { name: 'courses' }, section: ['courses', 'course', 'course-lesson'] },
+    { label: t('nav.workshops'), to: { name: 'workshops' }, section: ['workshops', 'workshop'] },
+    { label: t('nav.community'), to: { name: 'community' }, section: ['community', 'community-post'] },
 ]);
+
+/** "page" on the list itself, "true" on pages inside the section (WAI-ARIA aria-current) */
+function current(item: { to: { name: string }; section: string[] }): 'page' | 'true' | undefined {
+    const name = String(route.name ?? '');
+    if (name === item.to.name) return 'page';
+    return item.section.includes(name) ? 'true' : undefined;
+}
 
 async function logout() {
     await auth.logout();
@@ -62,7 +72,9 @@ async function logout() {
                     v-for="item in nav"
                     :key="item.label"
                     :to="item.to"
-                    class="py-2 whitespace-nowrap text-plum no-underline hover:text-violet lg:py-0"
+                    :aria-current="current(item)"
+                    class="nav-link relative py-2 whitespace-nowrap no-underline lg:py-1"
+                    :class="current(item) ? 'font-semibold text-plum' : 'text-plum hover:text-violet'"
                     @click="menuOpen = false"
                 >
                     {{ item.label }}
@@ -71,6 +83,7 @@ async function logout() {
 
             <div class="flex w-full items-center gap-2 lg:w-auto" :class="menuOpen ? 'flex' : 'hidden lg:flex'">
                 <LocaleSwitcher />
+                <CurrencySwitcher />
                 <RouterLink
                     :to="{ name: 'account-favorites' }"
                     :aria-label="favorites.count ? t('nav.favoritesCount', { n: favorites.count }) : t('nav.favorites')"
@@ -112,3 +125,29 @@ async function logout() {
         </header>
     </div>
 </template>
+
+<style scoped>
+/* The current section is underlined: weight alone is too subtle on the ornament background */
+.nav-link[aria-current]::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: -2px;
+    height: 3px;
+    border-radius: 2px;
+    background: currentColor;
+}
+/* In the mobile menu the items are stacked, so the mark is a bar on the left */
+@media (max-width: 1023.98px) {
+    .nav-link[aria-current] {
+        padding-inline-start: 12px;
+    }
+    .nav-link[aria-current]::after {
+        inset-inline: 0 auto;
+        top: 8px;
+        bottom: 8px;
+        width: 3px;
+        height: auto;
+    }
+}
+</style>

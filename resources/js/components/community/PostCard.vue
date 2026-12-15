@@ -6,7 +6,8 @@ import MakerAvatar from '@/components/makers/MakerAvatar.vue';
 import { communityApi } from '@/api/community';
 import { useAuthStore } from '@/stores/auth';
 import type { Post } from '@/types/community';
-import { formatPrice, plural } from '@/utils/format';
+import { plural } from '@/utils/format';
+import PriceTag from '@/components/ui/PriceTag.vue';
 import { timeAgo } from '@/utils/notification';
 
 const props = withDefaults(defineProps<{ post: Post; full?: boolean; showMaker?: boolean }>(), { full: false, showMaker: true });
@@ -103,7 +104,7 @@ async function toggleLike() {
             <img v-if="post.product.image_url" :src="post.product.image_url" alt="" class="h-16 w-16 shrink-0 rounded-[10px] object-cover" />
             <span class="min-w-0">
                 <span class="block truncate font-semibold text-ink">{{ post.product.name }}</span>
-                <span class="text-plum">{{ formatPrice(post.product.price_amount_minor, post.product.currency) }}</span>
+                <PriceTag :amount-minor="post.product.price_amount_minor" :currency="post.product.currency" class="text-plum" />
             </span>
         </RouterLink>
 

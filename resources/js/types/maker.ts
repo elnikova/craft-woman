@@ -59,3 +59,20 @@ export interface MakerCheckout {
     delivery_domestic_minor: number;
     delivery_international_minor: number | null;
 }
+
+/** `meta.filters` of the public Maker directory: options over all public Makers */
+export interface MakerFilterOptions {
+    countries: { code: string; count: number }[];
+    cities: { name: string; country_code: string | null; count: number }[];
+    crafts: { slug: string; name: string; count: number }[];
+}
+
+export type MakerSort = 'newest' | 'rating' | 'name';
+
+export interface MakerQuery {
+    q?: string;
+    country?: string;
+    city?: string;
+    craft?: string;
+    sort?: MakerSort;
+}

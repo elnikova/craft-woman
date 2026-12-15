@@ -26,7 +26,7 @@ Scope from [product-requirements.md §22](../01-product/product-requirements.md)
 | Notifications (account + e-mail) | ✅ Done | Bell, inbox, preferences for optional types; e-mails need a queue worker; Mailpit in Docker |
 | Administration and moderation | ✅ Done | Makers, products, courses, workshops, categories, users, all orders |
 | Ukrainian and English | ✅ Done | Interface, API messages, maker content translations |
-| EUR, USD, UAH | 🟡 Partial | Prices in any of the three; no conversion, no currency switcher |
+| EUR, USD, UAH | ✅ Done | Makers price in any of the three. Visitors can switch the display currency in the header: approximate prices at NBU rates (`rates:update`, twice a day). Checkout always charges the listing currency. The price filter still works per listing currency |
 
 ## Known gaps
 
@@ -69,5 +69,5 @@ From [domain-rules.md §57](../02-architecture/domain-rules.md).
 | 1 | Stripe test mode: payment intents, webhooks, `payments` table, idempotency | L | — |
 | 2 | Google sign-in, password reset, e-mail verification | S | — |
 | 3 | Branded e-mail templates; notify administrators about review queues | S | — |
-| 4 | Currency conversion and a currency switcher (prices and the price filter in the visitor's currency) | M | — |
+| 4 | Price filter in the visitor's display currency (convert the range to each listing currency) | S | — |
 | 5 | CI pipeline on PostgreSQL (tests, Pint, type-check, i18n check); the Docker image can be reused | M | — |

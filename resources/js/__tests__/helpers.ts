@@ -21,6 +21,11 @@ export function makeRouter(initial = "/"): Router {
         "community-post",
         "account-notifications",
         "account-settings",
+        "account-favorites",
+        "account",
+        "cart",
+        "register",
+        "course-lesson",
     ];
     const router = createRouter({
         history: createMemoryHistory(),

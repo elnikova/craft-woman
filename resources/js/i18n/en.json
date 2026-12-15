@@ -338,14 +338,27 @@
     "makers": {
         "title": "Makers",
         "lead": "People who make things by hand. Find your maker.",
-        "searchLabel": "Search makers by name",
-        "searchPlaceholder": "Name or studio name",
+        "searchLabel": "Search makers",
+        "searchPlaceholder": "Name, city, description or tag, e.g. ceramics",
         "search": "Search",
+        "filters": "Maker filters",
+        "country": "Country",
+        "anyCountry": "All countries",
+        "city": "City",
+        "anyCity": "All cities",
+        "craft": "Craft",
+        "anyCraft": "All crafts",
+        "sort": "Sort by",
+        "sortNewest": "Newest first",
+        "sortRating": "Top rated",
+        "sortName": "Name",
+        "option": "{name} ({count})",
+        "resetFilters": "Reset filters",
         "noResults": "No makers match “{query}”",
+        "noMatches": "No makers match these filters",
         "emptyTitle": "Makers will appear here soon",
-        "noResultsHint": "Try another name or clear the search.",
+        "noResultsHint": "Try another word, remove some filters or reset them.",
         "emptyHint": "Profiles are published after review. Meanwhile, you can open your own studio.",
-        "clearSearch": "Clear search",
         "openStudio": "Open a studio"
     },
     "maker": {
@@ -357,7 +370,8 @@
         "toReview": "Go to maker review",
         "unpublishedOwner": "This is how your profile will look once published. Right now only you can see it.",
         "toStudio": "Go to my studio",
-        "since": "On Craft Woman since {date}",
+        "since": "On Craft Woman since {month} {year}",
+        "breadcrumb": "Breadcrumb",
         "story": "The studio’s story",
         "noStory": "The maker hasn’t shared their story yet.",
         "works": "The maker’s work",
@@ -1512,5 +1526,15 @@
         "notNumber": "Enter the price as a number, for example 25 or 25.50.",
         "order": "The “from” price can’t be higher than “to”.",
         "oneCurrency": "Prices aren’t converted: the filter shows listings in the chosen currency only."
+    },
+    "currency": {
+        "label": "Price currency",
+        "asListed": "As listed",
+        "option": "{symbol} {code}",
+        "approx": "approximately",
+        "listed": "maker’s price",
+        "rateNote": "Approximate, at the NBU rate for {date}. You pay in {currency}.",
+        "rateNoteUndated": "Approximate, at an indicative rate. You pay in {currency}.",
+        "payIn": "You pay in the maker’s currency: {currency}"
     }
 }

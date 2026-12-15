@@ -95,7 +95,7 @@ Two background processes, each in its own terminal:
 
 | Command | Needed for |
 |---|---|
-| `php artisan schedule:work` | cancelling unpaid orders, payment and workshop reminders |
+| `php artisan schedule:work` | cancelling unpaid orders, payment and workshop reminders, exchange rates twice a day |
 | `php artisan queue:work` | notification e-mails (account notifications are written without it) |
 
 `composer dev` starts the server, the queue and Vite together. With `MAIL_MAILER=log`, e-mails go to `storage/logs/laravel.log` instead of a mailbox.
