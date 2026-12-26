@@ -8,6 +8,9 @@ export const useAuthStore = defineStore('auth', () => {
     /** true after the first session check, so the guard doesn't flash redirects */
     const checked = ref(false);
 
+    /** E-mail typed on one auth page and prefilled on the next; kept in memory because it must not appear in the URL */
+    const emailDraft = ref('');
+
     const isAuthenticated = computed(() => user.value !== null);
     const isMaster = computed(() => user.value?.role === 'master');
     /** Has a maker profile (any status): show the entry to the studio */
@@ -48,5 +51,17 @@ export const useAuthStore = defineStore('auth', () => {
         user.value = next;
     }
 
-    return { user, checked, setUser, isAuthenticated, isMaster, isAdmin, hasStudio, fetchUser, login, register, logout, setMakerStatus };
+    /** The server has already ended the session (password reset) */
+    function clearUser() {
+        user.value = null;
+    }
+
+    /** Read the carried-over e-mail once, so it doesn't stay around for the next person at this computer */
+    function takeEmailDraft(): string {
+        const email = emailDraft.value;
+        emailDraft.value = '';
+        return email;
+    }
+
+    return { user, checked, emailDraft, takeEmailDraft, setUser, clearUser, isAuthenticated, isMaster, isAdmin, hasStudio, fetchUser, login, register, logout, setMakerStatus };
 });

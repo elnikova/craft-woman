@@ -38,6 +38,14 @@ export interface RegisterPayload {
     role: Extract<Role, 'buyer' | 'master'>;
 }
 
+export interface ResetPasswordPayload {
+    /** token and email come from the link in the letter */
+    token: string;
+    email: string;
+    password: string;
+    password_confirmation: string;
+}
+
 /** Laravel JsonResource wraps data in { data } */
 export interface Wrapped<T> {
     data: T;

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Role;
+use App\Notifications\ResetPasswordNotification;
 use App\Support\Locales;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Translation\HasLocalePreference;
@@ -15,6 +16,7 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use Modules\Identity\Domain\UserStatus;
 use Modules\Identity\Infrastructure\Persistence\MakerProfile;
+use SensitiveParameter;
 
 class User extends Authenticatable implements HasLocalePreference
 {
@@ -58,6 +60,12 @@ class User extends Authenticatable implements HasLocalePreference
     public function preferredLocale(): string
     {
         return Locales::isSupported($this->locale) ? $this->locale : Locales::DEFAULT;
+    }
+
+    /** @param string $token */
+    public function sendPasswordResetNotification(#[SensitiveParameter] $token): void
+    {
+        $this->notify(new ResetPasswordNotification($token));
     }
 
     public function isBlocked(): bool

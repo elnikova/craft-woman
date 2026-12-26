@@ -19,12 +19,16 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Laravel\Socialite\Contracts\User as SocialUser;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\AbstractProvider;
 use Modules\Identity\Application\DTOs\MakerProfileData;
+use Modules\Identity\Application\Services\AccountService;
 use Modules\Identity\Application\Services\MakerProfileService;
 use Throwable;
+
+use function Illuminate\Support\defer;
 
 class AuthController extends Controller
 {
@@ -64,42 +68,32 @@ class AuthController extends Controller
         return UserResource::make($request->user());
     }
 
+    /** The answer is the same for known, unknown and recently mailed addresses, so it doesn't reveal accounts. */
     public function forgotPassword(ForgotPasswordRequest $request): JsonResponse
     {
-        $status = Password::sendResetLink($request->validated());
+        $credentials = $request->validated();
 
-        if ($status !== Password::RESET_LINK_SENT) {
-            return response()->json([
-                'message' => __($status),
-            ], 422);
-        }
+        // Runs after the response is sent: hashing the token takes noticeable time for existing accounts only
+        defer(fn () => Password::sendResetLink($credentials));
 
-        return response()->json([
-            'message' => __($status),
-        ]);
+        return response()->json(['message' => __('passwords.sent')]);
     }
 
-    public function resetPassword(ResetPasswordRequest $request): JsonResponse
+    public function resetPassword(ResetPasswordRequest $request, AccountService $accounts): JsonResponse
     {
-        $status = Password::reset(
-            $request->validated(),
-            function (User $user, string $password): void {
-                $user->forceFill([
-                    'password' => Hash::make($password),
-                    'remember_token' => Str::random(60),
-                ])->save();
-            }
-        );
-
-        if ($status !== Password::PASSWORD_RESET) {
-            return response()->json([
-                'message' => __($status),
-            ], 422);
+        // An unknown e-mail gets the same answer as a bad link
+        if (! $accounts->resetPassword($request->validated())) {
+            throw ValidationException::withMessages(['token' => __('passwords.token')]);
         }
 
-        return response()->json([
-            'message' => __($status),
-        ]);
+        // Sign this browser out too, or its session would be written back after the rows were deleted
+        if ($request->hasSession() && Auth::guard('web')->check()) {
+            Auth::guard('web')->logoutCurrentDevice();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
+
+        return response()->json(['message' => __('passwords.reset')]);
     }
 
     public function logout(Request $request): JsonResponse

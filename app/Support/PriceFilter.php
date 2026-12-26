@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Contracts\ExchangeRates;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\Request;
@@ -26,16 +27,76 @@ final class PriceFilter
     /** All three currencies have two decimals */
     private const MINOR = 100;
 
+    /**
+     * Allowed range of an entered price bound, in whole units of the request currency (both bounds
+     * inclusive, the same for price_min and price_max). The SPA mirrors these numbers.
+     *
+     * @var array<string, array{0: int, 1: int}>
+     */
+    public const LIMITS = [
+        'EUR' => [1, 1000],
+        'USD' => [1, 1000],
+        'UAH' => [1, 50000],
+    ];
+
+    /** An entered bound: whole units with up to two decimals, no sign or exponent */
+    public const AMOUNT_FORMAT = '/^\d+(\.\d{1,2})?$/D';
+
+    /** Largest value of the price columns (unsigned integer = PostgreSQL int4); a bound above it fails the query */
+    public const MAX_COLUMN_VALUE = 2147483647;
+
     /** @return array<string, list<mixed>> */
     public static function rules(Request $request): array
     {
+        // `bail`: one message per field, the first problem in this order: not a number, bad format,
+        // out of range, below "from". A badly formatted "1e5" gets only the format message.
+        $bound = ['bail', 'nullable', 'numeric', self::formatRule(), ...self::boundRules($request->input('currency'))];
+        // "to" may not be below "from" — checked only when both are given and "from" is well formatted
+        // (a bad "from" already has its own message)
+        $min = $request->input('price_min');
+        $compare = $request->filled('price_min') && is_scalar($min) && preg_match(self::AMOUNT_FORMAT, (string) $min);
+
         return [
-            'price_min' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
-            // "to" may not be below "from" — checked only when both are given
-            'price_max' => ['nullable', 'numeric', 'min:0', 'max:1000000', ...($request->filled('price_min') ? ['gte:price_min'] : [])],
+            'price_min' => $bound,
+            'price_max' => [...$bound, ...($compare ? ['gte:price_min'] : [])],
             'currency' => ['nullable', 'required_with:price_min,price_max,convert', Rule::in(self::CURRENCIES)],
             'convert' => ['nullable', 'boolean'],
         ];
+    }
+
+    /**
+     * Same format as the SPA's price field: digits with at most two decimals, "." as the point.
+     * `numeric` alone would also take "1e3" or "10.555". Values that are not numbers at all are
+     * left to `numeric` (one message per problem); `numeric` also makes `gte` compare numbers.
+     */
+    private static function formatRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) {
+            if (is_numeric($value) && ! preg_match(self::AMOUNT_FORMAT, (string) $value)) {
+                $fail('validation.price_format')->translate();
+            }
+        };
+    }
+
+    /**
+     * Range rule for one bound: the currency's LIMITS, with a message that names the range.
+     * Without a valid currency the request fails on `currency` anyway; the old wide range stays.
+     *
+     * @return list<mixed>
+     */
+    private static function boundRules(mixed $currency): array
+    {
+        if (! is_string($currency) || ! isset(self::LIMITS[$currency])) {
+            return ['min:0', 'max:1000000'];
+        }
+
+        [$lo, $hi] = self::LIMITS[$currency];
+
+        return [function (string $attribute, mixed $value, Closure $fail) use ($lo, $hi, $currency) {
+            if (is_numeric($value) && ((float) $value < $lo || (float) $value > $hi)) {
+                $fail('validation.price_range')->translate(['min' => $lo, 'max' => $hi, 'currency' => $currency]);
+            }
+        }];
     }
 
     /**
@@ -54,14 +115,21 @@ final class PriceFilter
         $rates = $currency !== '' && $request->boolean('convert') ? self::rates() : null;
 
         if ($rates !== null && isset($rates[$currency])) {
-            // One condition per listing currency, with the bounds converted into it. Rounding outwards keeps
-            // a listing that converts to exactly a bound inside the range.
+            // One condition per listing currency, with the bounds converted into it (convertedBounds).
             $query->where(function ($q) use ($query, $rates, $currency, $column, $min, $max) {
+                $groups = 0;
                 foreach ($rates as $listing => $uahPerUnit) {
-                    $factor = $rates[$currency] / $uahPerUnit;
+                    $bounds = self::convertedBounds($min, $max, $rates[$currency] / $uahPerUnit);
+                    if ($bounds === null) {
+                        continue; // no listing in this currency can be that expensive
+                    }
+                    $groups++;
                     $q->orWhere(fn ($w) => $w->where($query->qualifyColumn('currency'), $listing)
-                        ->when($min !== null, fn ($w) => $w->where($query->qualifyColumn($column), '>=', (int) floor($min * $factor)))
-                        ->when($max !== null, fn ($w) => $w->where($query->qualifyColumn($column), '<=', (int) ceil($max * $factor))));
+                        ->when($bounds['min'] !== null, fn ($w) => $w->where($query->qualifyColumn($column), '>=', $bounds['min']))
+                        ->when($bounds['max'] !== null, fn ($w) => $w->where($query->qualifyColumn($column), '<=', $bounds['max'])));
+                }
+                if ($groups === 0) {
+                    $q->whereRaw('1 = 0'); // an empty group would match everything
                 }
             });
 
@@ -77,6 +145,29 @@ final class PriceFilter
         if ($max !== null) {
             $query->where($query->qualifyColumn($column), '<=', (int) round($max));
         }
+    }
+
+    /**
+     * Bounds in minor units converted into one listing currency, kept within the price column.
+     * Rounding outwards keeps a listing that converts to exactly a bound inside the range.
+     * A max above the column limit is dropped (every listing is below it); a min above it means
+     * nothing in that currency can match, returned as null.
+     *
+     * @return array{min: int|null, max: int|null}|null
+     */
+    public static function convertedBounds(?float $min, ?float $max, float $factor): ?array
+    {
+        $lo = $min !== null ? floor($min * $factor) : null;
+        $hi = $max !== null ? ceil($max * $factor) : null;
+
+        if ($lo !== null && $lo > self::MAX_COLUMN_VALUE) {
+            return null;
+        }
+
+        return [
+            'min' => $lo !== null ? (int) $lo : null,
+            'max' => $hi !== null && $hi <= self::MAX_COLUMN_VALUE ? (int) $hi : null,
+        ];
     }
 
     /** @return array<string, float>|null hryvnias per unit, only for currencies the catalogs use */

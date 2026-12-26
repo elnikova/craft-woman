@@ -62,6 +62,17 @@ class AppServiceProvider extends ServiceProvider
         // Mass sign-ups from one address
         RateLimiter::for('register', fn (Request $request) => Limit::perHour(10)->by($request->ip()));
 
+        // Reset e-mails: 5 per 15 minutes for one e-mail from one address, 20 an hour per address.
+        // The password broker also sends at most one e-mail a minute to an account.
+        RateLimiter::for('forgot-password', fn (Request $request) => [
+            // A non-string e-mail is refused by validation, which runs later
+            Limit::perMinutes(15, 5)->by(mb_strtolower(is_string($email = $request->input('email')) ? $email : '').'|'.$request->ip()),
+            Limit::perHour(20)->by($request->ip()),
+        ]);
+
+        // Guessing reset tokens
+        RateLimiter::for('reset-password', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+
         // Things other people see or are notified about: posts, comments, reviews, follows
         RateLimiter::for('social', fn (Request $request) => Limit::perMinute(20)->by($request->user()?->uuid ?: $request->ip()));
 

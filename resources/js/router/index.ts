@@ -341,6 +341,18 @@ export const router = createRouter({
                     meta: { guestOnly: true },
                 },
                 {
+                    // Not guestOnly: a signed-in visitor with an expired link can ask for a new one
+                    path: 'forgot-password',
+                    name: 'forgot-password',
+                    component: () => import('@/pages/auth/ForgotPasswordPage.vue'),
+                },
+                {
+                    // Not guestOnly: the link from the e-mail must work for signed-in visitors too
+                    path: 'reset-password',
+                    name: 'reset-password',
+                    component: () => import('@/pages/auth/ResetPasswordPage.vue'),
+                },
+                {
                     path: ':pathMatch(.*)*',
                     name: 'not-found',
                     component: () => import('@/pages/NotFoundPage.vue'),

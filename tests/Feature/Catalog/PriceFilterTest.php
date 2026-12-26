@@ -1,5 +1,7 @@
 <?php
 
+use App\Contracts\ExchangeRates;
+use App\Support\PriceFilter;
 use Illuminate\Support\Facades\DB;
 use Modules\Education\Infrastructure\Persistence\Course;
 use Modules\Identity\Infrastructure\Persistence\MakerProfile;
@@ -84,4 +86,124 @@ test('a converted range falls back to the listing currency when no rates are loa
     [$eur] = priced('products', $this->maker, [[2000, 'EUR'], [90000, 'UAH']]);
 
     $this->getJson('/api/v1/products?currency=EUR&price_max=30&convert=1')->assertJsonCount(1, 'data')->assertJsonPath('data.0.uuid', $eur);
+});
+
+/** 1 EUR = 50 UAH, 1 USD = 40 UAH */
+function loadRates(): void
+{
+    DB::table('exchange_rates')->insert([
+        ['currency' => 'EUR', 'uah_per_unit' => 50, 'rate_date' => '2026-12-15', 'created_at' => now(), 'updated_at' => now()],
+        ['currency' => 'USD', 'uah_per_unit' => 40, 'rate_date' => '2026-12-15', 'created_at' => now(), 'updated_at' => now()],
+    ]);
+}
+
+test('the top of the euro range converts without errors', function (string $kind) {
+    loadRates();
+    [$eur] = priced($kind, $this->maker, [[100000, 'EUR']]);
+
+    $this->getJson("/api/v1/{$kind}?currency=EUR&price_max=1000&convert=1")->assertOk()
+        ->assertJsonCount(1, 'data')->assertJsonPath('data.0.uuid', $eur);
+})->with(['products', 'courses', 'workshops']);
+
+test('a euro bound above 1000 is refused with the allowed range', function () {
+    $this->getJson('/api/v1/products?currency=EUR&price_max=1001&convert=1')
+        ->assertStatus(422)->assertJsonPath('errors.price_max.0', 'The price must be between 1 and 1000 EUR.');
+});
+
+test('a euro bound below 1 is refused with the allowed range', function () {
+    $this->getJson('/api/v1/products?currency=EUR&price_min=0', ['Accept-Language' => 'uk'])
+        ->assertStatus(422)->assertJsonPath('errors.price_min.0', 'Ціна має бути від 1 до 1000 EUR.');
+});
+
+test('a hryvnia bound may go up to 50000', function () {
+    loadRates();
+
+    $this->getJson('/api/v1/products?currency=UAH&price_max=50000&convert=1')->assertOk();
+});
+
+test('a hryvnia bound above 50000 is refused', function () {
+    $this->getJson('/api/v1/products?currency=UAH&price_max=50001')
+        ->assertStatus(422)->assertJsonPath('errors.price_max.0', 'The price must be between 1 and 50000 UAH.');
+});
+
+test('a dollar bound may go up to 1000', function () {
+    loadRates();
+
+    $this->getJson('/api/v1/products?currency=USD&price_max=1000&convert=1')->assertOk();
+});
+
+test('a dollar bound above 1000 is refused', function () {
+    $this->getJson('/api/v1/products?currency=USD&price_max=1001')
+        ->assertStatus(422)->assertJsonValidationErrors('price_max');
+});
+
+test('converted bounds beyond the price column never reach the query', function () {
+    // An absurd rate (1 EUR = 100 000 000 UAH): 1 EUR is 10^10 hryvnia kopecks, above int4
+    app()->instance(ExchangeRates::class, new class implements ExchangeRates
+    {
+        public function uahPerUnit(): ?array
+        {
+            return ['UAH' => 1.0, 'EUR' => 100_000_000.0, 'USD' => 40.0];
+        }
+    });
+    [$eur, $usd] = priced('products', $this->maker, [[50000, 'EUR'], [PriceFilter::MAX_COLUMN_VALUE, 'USD'], [90000, 'UAH']]);
+
+    $bindings = [];
+    DB::listen(function ($q) use (&$bindings) {
+        if (str_contains($q->sql, 'price_amount_minor')) {
+            array_push($bindings, ...array_filter($q->bindings, 'is_int'));
+        }
+    });
+
+    $found = collect($this->getJson('/api/v1/products?currency=EUR&price_min=1&price_max=1000&convert=1')->assertOk()->json('data'))->pluck('uuid');
+
+    // Hryvnias: even the lower bound is out of range, so none match; dollars: the upper bound is dropped
+    expect($found->sort()->values()->all())->toBe(collect([$eur, $usd])->sort()->values()->all())
+        ->and($bindings)->not->toBeEmpty()
+        ->and(max($bindings))->toBeLessThanOrEqual(PriceFilter::MAX_COLUMN_VALUE);
+});
+
+test('a bound may have two decimals', function () {
+    $this->getJson('/api/v1/products?currency=EUR&price_min=10.55')->assertOk();
+});
+
+test('a bound with three decimals is refused', function () {
+    $this->getJson('/api/v1/products?currency=EUR&price_max=10.555')
+        ->assertStatus(422)->assertJsonPath('errors.price_max', ['Enter the price as a number with at most two decimals (for example, 10.50).']);
+});
+
+test('a bound in exponent notation is refused', function () {
+    $this->getJson('/api/v1/products?currency=EUR&price_min=1e3', ['Accept-Language' => 'uk'])
+        ->assertStatus(422)->assertJsonPath('errors.price_min', ['Вкажіть ціну числом, не більше двох знаків після крапки (наприклад, 10.50).']);
+});
+
+test('a bound below 1 is refused even with decimals', function () {
+    $this->getJson('/api/v1/products?currency=EUR&price_min=0.99')
+        ->assertStatus(422)->assertJsonPath('errors.price_min', ['The price must be between 1 and 1000 EUR.']);
+});
+
+test('a negative bound gets only the format message', function () {
+    $this->getJson('/api/v1/products?currency=EUR&price_min=-5')
+        ->assertStatus(422)->assertJsonPath('errors.price_min', ['Enter the price as a number with at most two decimals (for example, 10.50).']);
+});
+
+test('a badly formatted bound above the range gets only the format message', function () {
+    $this->getJson('/api/v1/products?currency=EUR&price_min=10&price_max=1000.001')
+        ->assertStatus(422)->assertJsonPath('errors.price_max', ['Enter the price as a number with at most two decimals (for example, 10.50).']);
+});
+
+test('a badly formatted "to" below "from" gets only the format message', function () {
+    $this->getJson('/api/v1/products?currency=EUR&price_min=10&price_max=0.001')
+        ->assertStatus(422)->assertJsonPath('errors.price_max', ['Enter the price as a number with at most two decimals (for example, 10.50).']);
+});
+
+test('a well formatted bound out of range gets only the range message', function () {
+    $this->getJson('/api/v1/products?currency=EUR&price_min=10&price_max=5000')
+        ->assertStatus(422)->assertJsonPath('errors.price_max', ['The price must be between 1 and 1000 EUR.']);
+});
+
+test('a badly formatted "from" leaves "to" without a comparison message', function () {
+    $this->getJson('/api/v1/products?currency=EUR&price_min=1e5&price_max=10')
+        ->assertStatus(422)->assertJsonMissingValidationErrors('price_max')
+        ->assertJsonPath('errors.price_min', ['Enter the price as a number with at most two decimals (for example, 10.50).']);
 });

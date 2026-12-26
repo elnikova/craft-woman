@@ -7,6 +7,15 @@ Add an entry whenever a pull request settles an open question or departs from a 
 
 ---
 
+## 2026-12-15 — Price filter limits
+
+| Question | Decision |
+|---|---|
+| How large may a price bound be? | Per currency, in whole units of the range's currency: **EUR 1–1000, USD 1–1000, UAH 1–50000**, at most two decimals with `.` as the point (no sign, no exponent). A badly formatted amount is a 422 on the field with `validation.price_format`; a well-formatted amount outside the range is a 422 with `validation.price_range`, which names the allowed range. Each field gets at most one message. One list in `App\Support\PriceFilter::LIMITS`, mirrored by `PRICE_LIMITS` in `resources/js/utils/priceFilter.ts` |
+| Why | The old 0–1 000 000 range allowed absurd bounds, and with `convert=1` a converted bound could exceed the course and workshop price columns (`unsignedInteger`, int4 on PostgreSQL; products use `unsignedBigInteger`, int8). In the test setup (Herd PHP 8.4, PostgreSQL test database) the old code returned 200 with such a bound in the query; other PHP or driver versions were not checked |
+| Listings above the limit | They can exist: products may be priced up to 100 000 000 minor units (`ProductRequest`), courses and workshops up to 10 000 000 (`MyCourseController`, `MyWorkshopController`). They show up without a price filter or with only a "from" bound, but a range above the limit cannot be entered |
+| Defense in depth | Converted bounds are clamped to the column maximum (`PriceFilter::convertedBounds`): an upper bound above it is dropped, a lower bound above it matches nothing in that currency |
+
 ## 2026-12-15 — Second audit
 
 | Question | Decision |

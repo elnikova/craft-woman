@@ -44,10 +44,14 @@ Run `php artisan route:list --path=api` for the live list. This document groups 
 |---|---|---|---|
 | POST | `/register` | — | create an account (`role`: `buyer` default or `master`) |
 | POST | `/login` | — | sign in |
+| POST | `/forgot-password` | — | e-mail a password reset link (`email`); the answer is always the same 200, whether or not the account exists |
+| POST | `/reset-password` | — | set a new password (`token`, `email`, `password`, `password_confirmation`) and sign out everywhere |
 | POST | `/logout` | user | sign out |
 | GET | `/me` | user | current user |
 | PATCH | `/me/account` | user | name, e-mail, interface language |
 | PUT | `/me/password` | user | change password |
+
+**Password reset.** The e-mail links to `{APP_URL}/reset-password?token=…&email=…` (`/en/reset-password` for English users); the link works once and for 60 minutes. A password change in the account settings cancels it. A bad, used or expired token and an unknown e-mail give the same 422 with `errors.token`; password problems come as `errors.password`. A successful reset deletes all sessions and API tokens of the user and doesn't sign them in. Limits (429): `/forgot-password` 5 per 15 minutes for one e-mail and IP and 20 an hour per IP; `/reset-password` 10 a minute per IP. The e-mail is queued, so a queue worker must be running.
 
 ## Makers
 
@@ -94,7 +98,17 @@ Run `php artisan route:list --path=api` for the live list. This document groups 
 
 ### Price filter
 
-`/products`, `/courses` and `/workshops` accept `currency=EUR|USD|UAH&price_min=&price_max=` (whole units, decimals allowed, both bounds inclusive). `currency` is required with a bound and keeps only listings in that currency. Add `convert=1` to read the range approximately in `currency` instead: the bounds are converted into each listing currency at the NBU rates and listings in every currency are kept (without loaded rates it behaves as without `convert`). Every catalog response carries `meta.price_ranges`: `[{currency, count, min_amount_minor, max_amount_minor}]` for the listings matching the other filters, most common currency first. The SPA uses them for the default currency and the placeholders. The base price is compared (the one the catalog sorts by), not variant prices. Shared code: `App\Support\PriceFilter`.
+`/products`, `/courses` and `/workshops` accept `currency=EUR|USD|UAH&price_min=&price_max=` (whole units of `currency`, both bounds inclusive). `currency` is required with a bound and keeps only listings in that currency. Add `convert=1` to read the range approximately in `currency` instead: the bounds are converted into each listing currency at the NBU rates and listings in every currency are kept (without loaded rates it behaves as without `convert`). Every catalog response carries `meta.price_ranges`: `[{currency, count, min_amount_minor, max_amount_minor}]` for the listings matching the other filters, most common currency first. The SPA uses them for the default currency and the placeholders. The base price is compared (the one the catalog sorts by), not variant prices. Shared code: `App\Support\PriceFilter`.
+
+Bound limits (`App\Support\PriceFilter::LIMITS`, mirrored by the SPA): each of `price_min` and `price_max` must be a plain number with at most two decimals and `.` as the point (no sign, no exponent: `10.55` is fine, `10.555` and `1e3` are not) and within the range of `currency`:
+
+| Currency | Allowed bound |
+|---|---|
+| EUR | 1 – 1000 |
+| USD | 1 – 1000 |
+| UAH | 1 – 50000 |
+
+A bad format or an out-of-range value returns 422 with the error on the field (`errors.price_min` / `errors.price_max`): `validation.price_format` for the format, `validation.price_range` for the range (e.g. "The price must be between 1 and 1000 EUR."; Ukrainian with `Accept-Language: uk`). `price_max` below `price_min` is a 422 on `price_max`. With `convert=1`, a converted bound is never sent to the database above the price column's maximum (2,147,483,647 minor units): a larger upper bound is dropped for that listing currency, and a larger lower bound means no listing in that currency matches.
 
 ## Cart and checkout
 

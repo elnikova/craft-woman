@@ -36,6 +36,9 @@ return [
         'string' => 'Поле «:attribute» — щонайменше :min символів.',
     ],
     'numeric' => 'Поле «:attribute» має бути числом.',
+    // App\Support\PriceFilter::LIMITS
+    'price_range' => 'Ціна має бути від :min до :max :currency.',
+    'price_format' => 'Вкажіть ціну числом, не більше двох знаків після крапки (наприклад, 10.50).',
     'password' => [
         'letters' => 'Пароль має містити хоча б одну літеру.',
         'mixed' => 'Пароль має містити великі й малі літери.',

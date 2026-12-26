@@ -24,4 +24,14 @@ class ResetPasswordRequest extends FormRequest
             'password' => ['required', 'confirmed', Password::defaults()],
         ];
     }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        // A link without a token is just another bad link
+        return [
+            'token.required' => __('passwords.token'),
+            'token.string' => __('passwords.token'),
+        ];
+    }
 }
