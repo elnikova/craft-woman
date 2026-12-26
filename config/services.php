@@ -41,4 +41,10 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI'),
     ],
 
+    // National Bank of Ukraine: exchange rates for approximate prices (rates:update)
+    'nbu' => [
+        // false: `db:seed` uses rough built-in rates instead of calling the bank
+        'fetch_on_seed' => (bool) env('NBU_FETCH_ON_SEED', true),
+    ],
+
 ];

@@ -2,6 +2,7 @@
 
 namespace Modules\Identity\Infrastructure\Persistence;
 
+use Illuminate\Database\Query\Builder;
 use Modules\Identity\Application\Contracts\MakerDirectory;
 use Modules\Identity\Application\Contracts\MakerSummary;
 
@@ -21,7 +22,7 @@ final class EloquentMakerDirectory implements MakerDirectory
         return $profile ? $this->toSummary($profile) : null;
     }
 
-    public function approvedMakerUuidsQuery(): \Illuminate\Database\Query\Builder
+    public function approvedMakerUuidsQuery(): Builder
     {
         return MakerProfile::query()->approved()->select('uuid')->toBase();
     }
@@ -49,6 +50,12 @@ final class EloquentMakerDirectory implements MakerDirectory
             city: $p->city,
             avatarUrl: $p->avatar_url,
             isApproved: $p->status->isActive(),
+            countryCode: $p->country_code,
+            codEnabled: $p->cod_enabled,
+            deliveryCurrency: $p->delivery_currency,
+            deliveryDomesticMinor: $p->delivery_domestic_minor,
+            deliveryInternationalMinor: $p->delivery_international_minor,
+            followEnabled: $p->follow_enabled,
         );
     }
 }

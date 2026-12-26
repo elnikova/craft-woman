@@ -14,13 +14,18 @@ class CategoryResource extends JsonResource
         return [
             'uuid' => $this->uuid,
             'parent_uuid' => $this->parent_uuid,
-            'name' => $this->name,
+            ...$this->localized(),
             'slug' => $this->slug,
-            'description' => $this->description,
             'sort_order' => $this->sort_order,
             'is_visible' => $this->is_visible,
             'children' => self::collection($this->whenLoaded('children')),
-            'usage_count' => $this->when(isset($this->usage_count), fn () => (int) $this->usage_count),
+            // Admin screens edit the source text and every translation
+            $this->mergeWhen($request->routeIs('admin.*'), fn () => [
+                'source' => ['locale' => $this->sourceLocale(), 'name' => $this->name, 'description' => $this->description],
+                'translations' => (object) ($this->translations ?? []),
+            ]),
+            // Set by withCount() on admin lists only
+            'usage_count' => $this->when(array_key_exists('usage_count', $this->resource->getAttributes()), fn () => (int) $this->resource->getAttribute('usage_count')),
         ];
     }
 }

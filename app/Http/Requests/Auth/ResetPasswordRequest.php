@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use Illuminate\Contracts\Validation\Rule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Password;
 
@@ -13,7 +14,7 @@ class ResetPasswordRequest extends FormRequest
     }
 
     /**
-     * @return array<string, array<int, string|\Illuminate\Contracts\Validation\Rule>>
+     * @return array<string, array<int, string|Rule>>
      */
     public function rules(): array
     {
@@ -21,6 +22,16 @@ class ResetPasswordRequest extends FormRequest
             'token' => ['required', 'string'],
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'confirmed', Password::defaults()],
+        ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        // A link without a token is just another bad link
+        return [
+            'token.required' => __('passwords.token'),
+            'token.string' => __('passwords.token'),
         ];
     }
 }

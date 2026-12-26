@@ -1,5 +1,9 @@
 <?php
 
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
 /*
 |--------------------------------------------------------------------------
 | Test Case
@@ -11,8 +15,8 @@
 |
 */
 
-pest()->extend(Tests\TestCase::class)
-    ->use(Illuminate\Foundation\Testing\RefreshDatabase::class)
+pest()->extend(TestCase::class)
+    ->use(RefreshDatabase::class)
     ->in('Feature');
 
 /*
@@ -41,7 +45,16 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/** Switch the signed-in user; the cached guards would otherwise keep the previous one */
+function signIn(object $test, User $user): object
 {
-    // ..
+    app('auth')->forgetGuards();
+
+    return $test->actingAs($user);
+}
+
+/** A delivery address for checkout */
+function address(array $o = []): array
+{
+    return array_merge(['recipient_name' => 'Дарія', 'phone' => '+380501234567', 'country_code' => 'UA', 'city' => 'Львів', 'address' => 'вул. Городоцька, 1', 'postal_code' => '79000'], $o);
 }

@@ -11,14 +11,6 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('subscriptions', function (Blueprint $table) {
-            $table->uuid('uuid')->primary();
-            $table->string('name');
-            $table->integer('price');
-            $table->json('features')->nullable();
-            $table->timestamps();
-        });
-
         Schema::create('users', function (Blueprint $table) {
             $table->uuid('uuid')->primary();
             $table->string('name');
@@ -27,7 +19,6 @@ return new class extends Migration
             $table->string('password');
             $table->string('role');
             $table->string('gender')->nullable();
-            $table->foreignUuid('subscription_uuid')->nullable()->constrained('subscriptions', 'uuid')->nullOnDelete();
             $table->rememberToken();
             $table->timestamps();
         });
@@ -40,7 +31,7 @@ return new class extends Migration
 
         Schema::create('sessions', function (Blueprint $table) {
             $table->string('id')->primary();
-            // Колонку user_id читає DatabaseSessionHandler, тож назва лишається, а тип — uuid
+            // DatabaseSessionHandler reads the user_id column, so the name stays and the type is uuid
             $table->foreignUuid('user_id')->nullable()->index();
             $table->string('ip_address', 45)->nullable();
             $table->text('user_agent')->nullable();
@@ -54,7 +45,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('subscriptions');
         Schema::dropIfExists('users');
         Schema::dropIfExists('password_reset_tokens');
         Schema::dropIfExists('sessions');

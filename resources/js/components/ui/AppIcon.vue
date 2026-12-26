@@ -3,7 +3,7 @@ import type { IconName } from '@/config/accountNav';
 
 defineProps<{ name: IconName; size?: number }>();
 
-/** Прості лінійні іконки (stroke = currentColor) */
+/** Simple line icons (stroke = currentColor) */
 const PATHS: Record<IconName, string[]> = {
     home: ['M4 11l8-7 8 7', 'M6 10v10h12V10'],
     bag: ['M5 8h14l-1 12H6L5 8z', 'M9 8V6a3 3 0 0 1 6 0v2'],
@@ -18,6 +18,9 @@ const PATHS: Record<IconName, string[]> = {
     users: ['M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M2 21a7 7 0 0 1 14 0', 'M16 3.5a4 4 0 0 1 0 7', 'M22 21a7 7 0 0 0-4-6.3'],
     tag: ['M3 12V4h8l10 10-8 8L3 12z', 'M8 8h.01'],
     flag: ['M5 21V4', 'M5 4h11l-2 4 2 4H5'],
+    bell: ['M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16z', 'M10 20a2 2 0 0 0 4 0'],
+    star: ['M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9L12 16.9l-5.3 2.8 1.1-5.9L3.5 9.7l5.9-.8z'],
+    chat: ['M4 5h16v11H9l-5 4V5z', 'M8 9h8M8 12h5'],
 };
 </script>
 

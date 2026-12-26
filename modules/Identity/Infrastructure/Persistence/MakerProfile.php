@@ -3,6 +3,7 @@
 namespace Modules\Identity\Infrastructure\Persistence;
 
 use App\Models\User;
+use App\Support\HasTranslations;
 use Database\Factories\MakerProfileFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -23,13 +24,17 @@ use Modules\Identity\Domain\MakerStatus;
 class MakerProfile extends Model
 {
     /** @use HasFactory<MakerProfileFactory> */
-    use HasFactory, HasUuids, SoftDeletes;
+    use HasFactory, HasTranslations, HasUuids, SoftDeletes;
+
+    /** @var list<string> */
+    protected array $translatable = ['bio', 'story'];
 
     protected $primaryKey = 'uuid';
 
     protected $fillable = [
         'user_uuid',
         'display_name',
+        'content_locale',
         'slug',
         'bio',
         'story',
@@ -38,6 +43,10 @@ class MakerProfile extends Model
         'city',
         'address',
         'follow_enabled',
+        'cod_enabled',
+        'delivery_currency',
+        'delivery_domestic_minor',
+        'delivery_international_minor',
     ];
 
     protected $attributes = [
@@ -48,8 +57,13 @@ class MakerProfile extends Model
     protected function casts(): array
     {
         return [
+            'rating_avg' => 'float',
+            'rating_count' => 'integer',
             'status' => MakerStatus::class,
             'follow_enabled' => 'boolean',
+            'cod_enabled' => 'boolean',
+            'delivery_domestic_minor' => 'integer',
+            'delivery_international_minor' => 'integer',
             'approved_at' => 'datetime',
         ];
     }
@@ -59,6 +73,7 @@ class MakerProfile extends Model
         return MakerProfileFactory::new();
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_uuid');

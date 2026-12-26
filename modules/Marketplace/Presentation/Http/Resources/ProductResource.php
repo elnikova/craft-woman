@@ -2,9 +2,11 @@
 
 namespace Modules\Marketplace\Presentation\Http\Resources;
 
+use App\Support\ImageSanitizer;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Modules\Identity\Application\Contracts\MakerSummary;
+use Modules\Marketplace\Application\Services\ProductMediaService;
 use Modules\Marketplace\Infrastructure\Persistence\Product;
 use Modules\Marketplace\Infrastructure\Persistence\ProductVariant;
 
@@ -41,19 +43,22 @@ class ProductResource extends JsonResource
         return [
             'uuid' => $this->uuid,
             'slug' => $this->slug,
+            'rating' => ['average' => $this->rating_avg, 'count' => (int) $this->rating_count],
             'type' => $this->type->value,
-            'name' => $this->name,
-            'description' => $this->description,
+            // Buyers get their language when the maker added it; the editor gets the source text plus translations
+            ...($this->private && $request->routeIs('me.*', 'admin.*')
+                ? ['name' => $this->name, 'description' => $this->description, 'shipping_info' => $this->shipping_info, 'content_locale' => $this->sourceLocale(), 'translations' => (object) ($this->translations ?? [])]
+                : $this->localized()),
             'price' => $this->price()->toArray(),
             'production_time_days' => $this->production_time_days,
-            'shipping_info' => $this->shipping_info,
             'published_at' => $this->published_at,
-            'category' => $category ? ['uuid' => $category->uuid, 'name' => $category->name, 'slug' => $category->slug] : null,
+            'category' => $category ? ['uuid' => $category->uuid, 'name' => $category->translate('name'), 'slug' => $category->slug] : null,
             'tags' => $this->whenLoaded('tags', fn () => $this->tags->pluck('name')->values()),
             'images' => $this->whenLoaded('images', fn () => $this->images->map(fn ($i) => [
                 'uuid' => $i->uuid,
                 'url' => $i->file_url,
-                'alt' => $i->alt_text ?? $this->name,
+                'thumb_url' => ImageSanitizer::thumbnailUrl(ProductMediaService::IMAGE_DISK, $i->storage_path),
+                'alt' => $i->alt_text ?? $this->translate('name'),
             ])->values()),
             'variants' => $this->whenLoaded('variants', fn () => $this->variants
                 ->when(! $this->private, fn ($c) => $c->filter->isActive())

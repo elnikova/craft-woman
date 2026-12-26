@@ -22,13 +22,22 @@ class MakerProfileResource extends JsonResource
         return [
             'uuid' => $this->uuid,
             'slug' => $this->slug,
+            'rating' => ['average' => $this->rating_avg, 'count' => (int) $this->rating_count],
             'display_name' => $this->display_name,
-            'bio' => $this->bio,
-            'story' => $this->story,
+            // Edit screens get the source text and translations; public pages show the reader's language even to the owner
+            ...($private && $request->routeIs('me.*', 'admin.*')
+                ? ['bio' => $this->bio, 'story' => $this->story, 'content_locale' => $this->sourceLocale(), 'translations' => (object) ($this->translations ?? [])]
+                : $this->localized()),
             'avatar_url' => $this->avatar_url,
             'country_code' => $this->country_code,
             'city' => $this->city,
             'follow_enabled' => $this->follow_enabled,
+            'checkout' => [
+                'cod_enabled' => $this->cod_enabled,
+                'delivery_currency' => $this->delivery_currency,
+                'delivery_domestic_minor' => $this->delivery_domestic_minor,
+                'delivery_international_minor' => $this->delivery_international_minor,
+            ],
             'approved_at' => $this->approved_at,
             $this->mergeWhen($private, fn () => [
                 'address' => $this->address,

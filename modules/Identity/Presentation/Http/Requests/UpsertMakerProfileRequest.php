@@ -2,7 +2,9 @@
 
 namespace Modules\Identity\Presentation\Http\Requests;
 
+use App\Support\Locales;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Modules\Identity\Application\DTOs\MakerProfileData;
 
 class UpsertMakerProfileRequest extends FormRequest
@@ -24,6 +26,15 @@ class UpsertMakerProfileRequest extends FormRequest
             'city' => ['nullable', 'string', 'max:120'],
             'address' => ['nullable', 'string', 'max:255'],
             'follow_enabled' => ['sometimes', 'boolean'],
+            'cod_enabled' => ['sometimes', 'boolean'],
+            'delivery_currency' => ['sometimes', 'in:EUR,USD,UAH'],
+            'delivery_domestic_minor' => ['sometimes', 'integer', 'min:0', 'max:10000000'],
+            'delivery_international_minor' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:10000000'],
+            'content_locale' => ['sometimes', Rule::in(Locales::SUPPORTED)],
+            'translations' => ['sometimes', 'nullable', 'array'],
+            'translations.*' => ['array'],
+            'translations.*.bio' => ['nullable', 'string', 'max:280'],
+            'translations.*.story' => ['nullable', 'string', 'max:5000'],
         ];
     }
 

@@ -3,6 +3,8 @@
 namespace Modules\Marketplace\Presentation\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Support\PriceFilter;
+use App\Support\Search;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Gate;
@@ -29,8 +31,9 @@ class ProductController extends Controller
             'maker' => ['nullable', 'string', 'max:140'],
             'type' => ['nullable', Rule::enum(ProductType::class)],
             'q' => ['nullable', 'string', 'max:100'],
-            'sort' => ['nullable', Rule::in(['newest', 'price_asc', 'price_desc'])],
+            'sort' => ['nullable', Rule::in(['newest', 'price_asc', 'price_desc', 'rating'])],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:48'],
+            ...PriceFilter::rules($request),
         ]);
 
         $query = Product::query()
@@ -53,17 +56,27 @@ class ProductController extends Controller
         }
 
         if ($term = trim($request->string('q')->toString())) {
-            $query->where(fn ($q) => $q->where('name', 'like', "%{$term}%")
-                ->orWhereHas('tags', fn ($t) => $t->where('name', 'like', "%{$term}%")));
+            // The name in every language, and the tags
+            $query->where(fn ($q) => Search::where($q, ['name', ...Search::translations(['name'])], $term)
+                ->orWhereHas('tags', fn ($t) => Search::where($t, ['tags.name'], $term)));
         }
+
+        // Bounds for the price filter come from everything else the visitor chose
+        $ranges = PriceFilter::ranges(clone $query);
+        PriceFilter::apply($query, $request);
 
         match ($request->string('sort')->toString()) {
             'price_asc' => $query->orderBy('price_amount_minor'),
             'price_desc' => $query->orderByDesc('price_amount_minor'),
+            // Rated first (best average, then most reviews); unrated ones keep the newest-first order
+            'rating' => $query->orderByRaw('rating_avg is null')->orderByDesc('rating_avg')->orderByDesc('rating_count')->orderByDesc('published_at'),
             default => $query->orderByDesc('published_at'),
         };
+        // A stable order, so "show more" never repeats or skips a product with the same price or date
+        $query->orderBy('products.uuid');
 
-        return $this->presenter->page($query->paginate($request->integer('per_page', 12) ?: 12)->withQueryString());
+        return $this->presenter->page($query->paginate($request->integer('per_page', 12) ?: 12)->withQueryString())
+            ->additional(['meta' => ['price_ranges' => $ranges]]);
     }
 
     public function show(Request $request, string $slug): ProductResource
@@ -72,7 +85,7 @@ class ProductController extends Controller
         $maker = $this->makers->summaries([$product->maker_profile_uuid])[$product->maker_profile_uuid] ?? null;
         $user = $request->user();
 
-        $publiclyVisible = $product->status->isPurchasable() && ($maker?->isApproved ?? false);
+        $publiclyVisible = $product->status->isPurchasable() && ($maker->isApproved ?? false);
         $privileged = $user !== null && ($user->isAdmin() || Gate::forUser($user)->allows('update', $product));
 
         // Hidden products are 404 for the public so their existence isn't revealed

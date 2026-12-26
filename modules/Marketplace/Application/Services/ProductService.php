@@ -2,6 +2,8 @@
 
 namespace Modules\Marketplace\Application\Services;
 
+use App\Events\ContentModerated;
+use App\Support\ImageSanitizer;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -113,12 +115,17 @@ final class ProductService
         $product->published_at ??= now();
         $product->save();
 
+        ContentModerated::dispatch('product', $product->uuid, (string) $product->name, $product->maker_profile_uuid, ContentModerated::APPROVED);
+
         return $product;
     }
 
     public function reject(Product $product, string $note): Product
     {
-        return $this->setStatus($product, $product->status->transitionTo(ProductStatus::Rejected), $note);
+        $product = $this->setStatus($product, $product->status->transitionTo(ProductStatus::Rejected), $note);
+        ContentModerated::dispatch('product', $product->uuid, (string) $product->name, $product->maker_profile_uuid, ContentModerated::REJECTED, $note);
+
+        return $product;
     }
 
     public function archive(Product $product, ?string $note = null): Product
@@ -139,7 +146,7 @@ final class ProductService
 
         DB::transaction(function () use ($product) {
             foreach ($product->images as $image) {
-                Storage::disk('public')->delete($image->storage_path);
+                ImageSanitizer::delete(ProductMediaService::IMAGE_DISK, $image->storage_path);
             }
             foreach ($product->files as $file) {
                 Storage::disk($file->storage_disk)->delete($file->storage_path);
@@ -167,6 +174,13 @@ final class ProductService
             'production_time_days' => $product->type === ProductType::Physical ? $data->productionTimeDays : null,
             'shipping_info' => $product->type === ProductType::Physical ? $data->shippingInfo : null,
         ]);
+
+        if ($data->contentLocale !== null) {
+            $product->content_locale = $data->contentLocale;
+        }
+        if ($data->translations !== null) {
+            $product->translations = $product->cleanTranslations($data->translations) ?: null;
+        }
     }
 
     private function syncRelations(Product $product, ProductData $data): void

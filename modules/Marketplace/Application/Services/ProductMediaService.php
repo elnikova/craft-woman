@@ -2,6 +2,7 @@
 
 namespace Modules\Marketplace\Application\Services;
 
+use App\Support\ImageSanitizer;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -26,7 +27,7 @@ final class ProductMediaService
     {
         $this->assertEditable($product);
 
-        $path = $file->store("products/{$product->uuid}", self::IMAGE_DISK);
+        $path = ImageSanitizer::store($file, "products/{$product->uuid}", self::IMAGE_DISK);
 
         return $product->images()->create([
             'storage_path' => $path,
@@ -39,7 +40,7 @@ final class ProductMediaService
     public function deleteImage(Product $product, ProductImage $image): void
     {
         $this->assertEditable($product);
-        Storage::disk(self::IMAGE_DISK)->delete($image->storage_path);
+        ImageSanitizer::delete(self::IMAGE_DISK, $image->storage_path);
         $image->delete();
     }
 
@@ -49,7 +50,7 @@ final class ProductMediaService
         $this->assertEditable($product);
 
         DB::transaction(function () use ($product, $orderedUuids) {
-            foreach (array_values($orderedUuids) as $i => $uuid) {
+            foreach ($orderedUuids as $i => $uuid) {
                 $product->images()->whereKey($uuid)->update(['sort_order' => $i]);
             }
         });

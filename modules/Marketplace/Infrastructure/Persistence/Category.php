@@ -2,6 +2,7 @@
 
 namespace Modules\Marketplace\Infrastructure\Persistence;
 
+use App\Support\HasTranslations;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -22,22 +23,27 @@ use Illuminate\Support\Facades\DB;
  */
 class Category extends Model
 {
-    use HasUuids;
+    use HasTranslations, HasUuids;
+
+    /** @var list<string> */
+    protected array $translatable = ['name', 'description'];
 
     protected $primaryKey = 'uuid';
 
-    protected $fillable = ['parent_uuid', 'name', 'slug', 'description', 'sort_order', 'is_visible'];
+    protected $fillable = ['parent_uuid', 'name', 'slug', 'description', 'sort_order', 'is_visible', 'content_locale'];
 
     protected function casts(): array
     {
         return ['is_visible' => 'boolean', 'sort_order' => 'integer'];
     }
 
+    /** @return BelongsTo<self, $this> */
     public function parent(): BelongsTo
     {
         return $this->belongsTo(self::class, 'parent_uuid');
     }
 
+    /** @return HasMany<self, $this> */
     public function children(): HasMany
     {
         return $this->hasMany(self::class, 'parent_uuid')->orderBy('sort_order')->orderBy('name');

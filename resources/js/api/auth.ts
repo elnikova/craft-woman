@@ -1,5 +1,5 @@
 import { ensureCsrfCookie, http } from './http';
-import type { LoginPayload, RegisterPayload, User, Wrapped } from '@/types/user';
+import type { LoginPayload, RegisterPayload, ResetPasswordPayload, User, Wrapped } from '@/types/user';
 
 export const authApi = {
     async login(payload: LoginPayload): Promise<User> {
@@ -12,6 +12,18 @@ export const authApi = {
         await ensureCsrfCookie();
         const { data } = await http.post<Wrapped<User>>('/register', payload);
         return data.data;
+    },
+
+    /** Always succeeds for a well-formed e-mail, whether or not the account exists */
+    async forgotPassword(email: string): Promise<void> {
+        await ensureCsrfCookie();
+        await http.post('/forgot-password', { email });
+    },
+
+    /** The server also signs the user out on every device */
+    async resetPassword(payload: ResetPasswordPayload): Promise<void> {
+        await ensureCsrfCookie();
+        await http.post('/reset-password', payload);
     },
 
     async me(): Promise<User> {

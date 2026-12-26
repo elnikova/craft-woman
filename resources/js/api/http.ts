@@ -1,9 +1,10 @@
 import axios, { AxiosError } from 'axios';
+import { currentLocale, localePath, t } from '@/i18n';
 
 /**
- * Один axios-клієнт для всього застосунку.
- * SPA на тому ж домені → сесійна cookie Sanctum + XSRF-TOKEN.
- * Версія API — у baseURL.
+ * One axios client for the whole app.
+ * Same-domain SPA → Sanctum session cookie + XSRF-TOKEN.
+ * The API version lives in baseURL.
  */
 export const http = axios.create({
     baseURL: '/api/v1',
@@ -12,17 +13,29 @@ export const http = axios.create({
     headers: {
         Accept: 'application/json',
         'X-Requested-With': 'XMLHttpRequest',
-        // Мова повідомлень API (валідація, доменні помилки). Стане динамічною разом із перемикачем мови.
-        'Accept-Language': 'uk',
     },
 });
 
-/** Отримати CSRF-cookie перед першим запитом, що змінює стан (login, register). */
+// API messages (validation, domain errors) come back in the interface language
+http.interceptors.request.use((config) => {
+    config.headers.set('Accept-Language', currentLocale());
+    return config;
+});
+
+// Blocked account: the server has already ended the session; a full reload clears every page and store
+http.interceptors.response.use(undefined, (error) => {
+    if (error instanceof AxiosError && error.response?.status === 403 && error.response.data?.code === 'account_blocked') {
+        if (!/^(\/en)?\/login/.test(window.location.pathname)) window.location.assign(`${localePath('/login')}?blocked=1`);
+    }
+    return Promise.reject(error);
+});
+
+/** Get the CSRF cookie before the first state-changing request (login, register). */
 export function ensureCsrfCookie(): Promise<unknown> {
     return axios.get('/sanctum/csrf-cookie', { withCredentials: true });
 }
 
-/** Помилки валідації Laravel (422) у зручному вигляді: { field: 'перше повідомлення' }. */
+/** Laravel validation errors (422) in a handy shape: { field: 'first message' }. */
 export type FieldErrors = Record<string, string>;
 
 export interface ApiError {
@@ -47,16 +60,16 @@ export function toApiError(error: unknown): ApiError {
         }
 
         if (status === null) {
-            return { status, message: 'Немає з’єднання із сервером. Перевірте інтернет і спробуйте ще раз.', fields };
+            return { status, message: t('errors.offline'), fields };
         }
 
-        // Помилки сервера (5xx) не показуємо користувачу: там можуть бути SQL і шляхи
+        // Don't show server errors (5xx) to users: they may contain SQL and paths
         if (status >= 500) {
-            return { status, message: 'На сервері сталася помилка. Спробуйте трохи пізніше.', fields };
+            return { status, message: t('errors.server'), fields };
         }
 
-        return { status, message: body.message ?? 'Щось пішло не так. Спробуйте ще раз.', fields };
+        return { status, message: body.message ?? t('errors.generic'), fields };
     }
 
-    return { status: null, message: 'Щось пішло не так. Спробуйте ще раз.', fields: {} };
+    return { status: null, message: t('errors.generic'), fields: {} };
 }

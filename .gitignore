@@ -22,3 +22,6 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Generated OpenAPI spec (php artisan scramble:export); CI builds it as an artifact
+/docs/05-api/openapi.json

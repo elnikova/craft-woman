@@ -3,18 +3,22 @@
 namespace App\Models;
 
 use App\Enums\Role;
+use App\Notifications\ResetPasswordNotification;
+use App\Support\Locales;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
+use Modules\Identity\Domain\UserStatus;
 use Modules\Identity\Infrastructure\Persistence\MakerProfile;
+use SensitiveParameter;
 
-class User extends Authenticatable
+class User extends Authenticatable implements HasLocalePreference
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, HasUuids, Notifiable;
@@ -24,10 +28,10 @@ class User extends Authenticatable
     protected $fillable = [
         'name',
         'email',
+        'locale',
         'password',
         'role',
         'gender',
-        'subscription_uuid',
         'oauth_provider',
         'oauth_provider_id',
         'email_verified_at',
@@ -44,12 +48,29 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'role' => Role::class,
+            'status' => UserStatus::class,
+            'blocked_at' => 'datetime',
         ];
     }
 
-    public function subscription(): BelongsTo
+    /** @var array<string, mixed> */
+    protected $attributes = ['status' => 'active'];
+
+    /** E-mails and other notifications go out in the language the user chose */
+    public function preferredLocale(): string
     {
-        return $this->belongsTo(Subscription::class, 'subscription_uuid');
+        return Locales::isSupported($this->locale) ? $this->locale : Locales::DEFAULT;
+    }
+
+    /** @param string $token */
+    public function sendPasswordResetNotification(#[SensitiveParameter] $token): void
+    {
+        $this->notify(new ResetPasswordNotification($token));
+    }
+
+    public function isBlocked(): bool
+    {
+        return $this->status === UserStatus::Blocked;
     }
 
     public function isAdmin(): bool
@@ -57,6 +78,7 @@ class User extends Authenticatable
         return $this->role === Role::Admin;
     }
 
+    /** @return HasOne<MakerProfile, $this> */
     public function makerProfile(): HasOne
     {
         return $this->hasOne(MakerProfile::class, 'user_uuid');

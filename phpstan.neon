@@ -1,0 +1,23 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 5
+    paths:
+        - app
+        - modules
+        - database/seeders
+        - routes
+    tmpDir: storage/framework/cache/phpstan
+    # Models declare casts in casts(): read them from the method body
+    parseModelCastsMethod: true
+    databaseMigrationsPath:
+        - database/migrations
+        - modules/Community/Infrastructure/Persistence/Migrations
+        - modules/Education/Infrastructure/Persistence/Migrations
+        - modules/Identity/Infrastructure/Persistence/Migrations
+        - modules/Marketplace/Infrastructure/Persistence/Migrations
+        - modules/Notifications/Infrastructure/Persistence/Migrations
+        - modules/Orders/Infrastructure/Persistence/Migrations
+        - modules/Reviews/Infrastructure/Persistence/Migrations
+        - modules/Workshops/Infrastructure/Persistence/Migrations
