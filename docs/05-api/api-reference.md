@@ -51,6 +51,8 @@ Run `php artisan route:list --path=api` for the live list. This document groups 
 | PATCH | `/me/account` | user | name, e-mail, interface language |
 | PUT | `/me/password` | user | change password |
 
+**E-mail case.** Letter case in `email` doesn't matter in any of these endpoints: addresses are stored, compared and returned in lower case, so an address already taken in another case is a 422 with `errors.email`.
+
 **Password reset.** The e-mail links to `{APP_URL}/reset-password?token=…&email=…` (`/en/reset-password` for English users); the link works once and for 60 minutes. A password change in the account settings cancels it. A bad, used or expired token and an unknown e-mail give the same 422 with `errors.token`; password problems come as `errors.password`. A successful reset deletes all sessions and API tokens of the user and doesn't sign them in. Limits (429): `/forgot-password` 5 per 15 minutes for one e-mail and IP and 20 an hour per IP; `/reset-password` 10 a minute per IP. The e-mail is queued, so a queue worker must be running.
 
 ## Makers

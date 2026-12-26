@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Support\EmailAddress;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\ConnectionEstablished;
@@ -55,7 +56,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // Password guessing: 5 tries a minute for one e-mail from one address, 20 a minute per address
         RateLimiter::for('login', fn (Request $request) => [
-            Limit::perMinute(5)->by(mb_strtolower((string) $request->input('email')).'|'.$request->ip()),
+            Limit::perMinute(5)->by($this->emailAndIp($request)),
             Limit::perMinute(20)->by($request->ip()),
         ]);
 
@@ -65,8 +66,7 @@ class AppServiceProvider extends ServiceProvider
         // Reset e-mails: 5 per 15 minutes for one e-mail from one address, 20 an hour per address.
         // The password broker also sends at most one e-mail a minute to an account.
         RateLimiter::for('forgot-password', fn (Request $request) => [
-            // A non-string e-mail is refused by validation, which runs later
-            Limit::perMinutes(15, 5)->by(mb_strtolower(is_string($email = $request->input('email')) ? $email : '').'|'.$request->ip()),
+            Limit::perMinutes(15, 5)->by($this->emailAndIp($request)),
             Limit::perHour(20)->by($request->ip()),
         ]);
 
@@ -78,5 +78,14 @@ class AppServiceProvider extends ServiceProvider
 
         // Cheap toggles (likes)
         RateLimiter::for('reactions', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->uuid ?: $request->ip()));
+    }
+
+    /** Limits run before the form request, so the input is not normalized or validated yet. */
+    private function emailAndIp(Request $request): string
+    {
+        $email = EmailAddress::normalize($request->input('email'));
+
+        // A non-string e-mail is refused by validation, which runs later
+        return (is_string($email) ? $email : '').'|'.$request->ip();
     }
 }

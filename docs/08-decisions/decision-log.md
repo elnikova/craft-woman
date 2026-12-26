@@ -7,6 +7,16 @@ Add an entry whenever a pull request settles an open question or departs from a 
 
 ---
 
+## 2026-12-26 — E-mails in lower case
+
+| Question | Decision |
+|---|---|
+| Is `Olena@x` the same account as `olena@x`? | **Yes.** E-mails are stored in lower case (`User::email` mutator) and the input is lowercased before validation and lookup. One helper: `App\Support\EmailAddress` |
+| Why | Someone who registered with a capital letter couldn't sign in or get a reset link when typing it in lower case, and a second account could be created that differed only by case |
+| Existing accounts | A migration lowercases `users.email` and deletes reset links stored under another spelling (they live 60 minutes). If accounts differ only by case, it stops, changes nothing and gives the number of such groups and a query to find them; they are never merged automatically. It can't be reversed: the original spelling isn't kept |
+| Deployment order | `php artisan down`, deploy the code, `php artisan migrate`, resolve collisions and run it again if it stops, then `php artisan up`. The new code must not serve users before the migration has passed: accounts still stored in mixed case couldn't sign in or get a reset link. Maintenance mode also keeps anyone from registering while the migration runs |
+| Database guard | None. SQLite can't add a `CHECK` to an existing table without rebuilding it, and there `lower()` is a function the app registers, so other clients would fold only ASCII. The existing unique index is enough while all writes go through the model |
+
 ## 2026-12-15 — Price filter limits
 
 | Question | Decision |

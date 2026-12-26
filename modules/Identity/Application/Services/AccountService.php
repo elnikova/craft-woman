@@ -18,10 +18,8 @@ class AccountService
     /** @param array{name?: string, email?: string, locale?: string} $data */
     public function updateProfile(User $user, array $data): User
     {
-        $emailChanged = isset($data['email']) && mb_strtolower($data['email']) !== mb_strtolower($user->email);
-
         $user->fill(array_intersect_key($data, array_flip(['name', 'email', 'locale'])));
-        if ($emailChanged) {
+        if ($user->isDirty('email')) {
             // New address is unconfirmed until verification e-mails exist
             $user->email_verified_at = null;
         }

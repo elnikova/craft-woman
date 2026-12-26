@@ -3,12 +3,15 @@
 namespace App\Http\Requests\Auth;
 
 use App\Enums\Role;
+use App\Http\Requests\Auth\Concerns\NormalizesEmail;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 class RegisterRequest extends FormRequest
 {
+    use NormalizesEmail;
+
     public function authorize(): bool
     {
         return true;

@@ -4,9 +4,11 @@ namespace App\Models;
 
 use App\Enums\Role;
 use App\Notifications\ResetPasswordNotification;
+use App\Support\EmailAddress;
 use App\Support\Locales;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Translation\HasLocalePreference;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -55,6 +57,16 @@ class User extends Authenticatable implements HasLocalePreference
 
     /** @var array<string, mixed> */
     protected $attributes = ['status' => 'active'];
+
+    /**
+     * Always stored in lower case, whoever writes it (forms, factories, seeders).
+     *
+     * @return Attribute<string, string>
+     */
+    protected function email(): Attribute
+    {
+        return Attribute::make(set: fn (mixed $value) => EmailAddress::normalize($value));
+    }
 
     /** E-mails and other notifications go out in the language the user chose */
     public function preferredLocale(): string

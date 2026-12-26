@@ -12,6 +12,7 @@ use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Support\EmailAddress;
 use App\Support\Locales;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -178,7 +179,7 @@ class AuthController extends Controller
             ->first();
 
         if (! $user) {
-            $user = User::where('email', $socialUser->getEmail())->first();
+            $user = User::where('email', EmailAddress::normalize($socialUser->getEmail()))->first();
             if ($user && ! $this->providerVerifiedEmail($socialUser)) {
                 return null;
             }

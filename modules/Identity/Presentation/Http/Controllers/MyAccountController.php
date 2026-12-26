@@ -4,6 +4,7 @@ namespace Modules\Identity\Presentation\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
+use App\Support\EmailAddress;
 use App\Support\Locales;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,7 +20,10 @@ class MyAccountController extends Controller
     public function update(Request $request): UserResource
     {
         $user = $request->user();
-        $emailChanged = $request->has('email') && mb_strtolower((string) $request->input('email')) !== mb_strtolower($user->email);
+        if ($request->has('email')) {
+            $request->merge(['email' => EmailAddress::normalize($request->input('email'))]);
+        }
+        $emailChanged = $request->has('email') && $request->input('email') !== $user->email;
 
         $data = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'min:2', 'max:120'],
