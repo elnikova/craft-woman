@@ -23,6 +23,13 @@ export interface User {
     updated_at: string;
 }
 
+/** Query parameters of the link that confirms an e-mail address */
+export interface VerifyEmailPayload {
+    user: string;
+    expires: string;
+    signature: string;
+}
+
 export interface LoginPayload {
     email: string;
     password: string;

@@ -3,29 +3,89 @@
 namespace Modules\Identity\Application\Services;
 
 use App\Models\User;
+use App\Support\EmailVerificationLink;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Support\Timebox;
 use SensitiveParameter;
 
-/** The user's own account settings, and getting back in with a reset link. */
+/** The user's own account settings, confirming the e-mail address, and getting back in with a reset link. */
 class AccountService
 {
     /** A failed reset always takes this long (microseconds); must exceed one bcrypt check. */
     private const FAILED_RESET_TIME = 1_000_000;
 
+    /** Verification e-mails per account and hour: the address may belong to someone else. */
+    private const VERIFICATION_EMAILS_PER_HOUR = 5;
+
     /** @param array{name?: string, email?: string, locale?: string} $data */
     public function updateProfile(User $user, array $data): User
     {
         $user->fill(array_intersect_key($data, array_flip(['name', 'email', 'locale'])));
-        if ($user->isDirty('email')) {
-            // New address is unconfirmed until verification e-mails exist
+        $emailChanged = $user->isDirty('email');
+        if ($emailChanged) {
+            // Before saving: over the limit the address stays as it was
+            $this->countVerificationEmail($user);
             $user->email_verified_at = null;
         }
-        $user->save();
+
+        DB::transaction(function () use ($user, $emailChanged) {
+            $user->save();
+            if ($emailChanged) {
+                // Written even if it was null when the user was read: the old address may have been confirmed since,
+                // and save() skips a value that looks unchanged. The row stays locked until the commit.
+                User::query()->whereKey($user->getKey())->update(['email_verified_at' => null]);
+            }
+        });
+
+        if ($emailChanged) {
+            $user->sendEmailVerificationNotification();
+        }
 
         return $user;
+    }
+
+    /** Sends the link that confirms the address; does nothing when it is already confirmed. */
+    public function sendVerification(User $user): void
+    {
+        if ($user->hasVerifiedEmail()) {
+            return;
+        }
+        $this->countVerificationEmail($user);
+        $user->sendEmailVerificationNotification();
+    }
+
+    /**
+     * Confirms the address by the link from the e-mail. Opening a valid link again is fine.
+     * False for a bad or expired link, and for one sent to an address the user has since changed.
+     */
+    public function verifyEmail(string $userUuid, int $expires, string $signature): bool
+    {
+        return DB::transaction(function () use ($userUuid, $expires, $signature) {
+            // The lock keeps the address from changing between the check and the save
+            $user = User::query()->whereKey($userUuid)->lockForUpdate()->first();
+            if ($user === null || ! EmailVerificationLink::isValid($user, $expires, $signature)) {
+                return false;
+            }
+            if (! $user->hasVerifiedEmail()) {
+                $user->markEmailAsVerified();
+            }
+
+            return true;
+        });
+    }
+
+    /** @throws ThrottleRequestsException answered with a 429 (bootstrap/app.php) */
+    private function countVerificationEmail(User $user): void
+    {
+        $key = 'verification-email:'.$user->uuid;
+        // Count first, then compare: parallel requests each get their own number
+        if (RateLimiter::hit($key, 3600) > self::VERIFICATION_EMAILS_PER_HOUR) {
+            throw new ThrottleRequestsException(headers: ['Retry-After' => RateLimiter::availableIn($key)]);
+        }
     }
 
     /**

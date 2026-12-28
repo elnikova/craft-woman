@@ -11,7 +11,7 @@ Scope from [product-requirements.md §22](../01-product/product-requirements.md)
 | E-mail / password auth, registration as buyer or maker | ✅ Done | |
 | Google sign-in | ⏳ Not started | Socialite is installed; routes are commented out in `routes/api.php`; the button is inactive |
 | Password reset | ✅ Done | Queued e-mail in the user's language; a reset signs the user out everywhere |
-| E-mail verification | ⏳ Not started | Mail is set up (notifications); the flow isn't built |
+| E-mail verification | ✅ Done | Link by e-mail after registration and an address change; required to send a maker profile for review |
 | Maker profiles and approval | ✅ Done | Draft → review → approved / changes requested / suspended |
 | Physical and digital products, variants, stock, images, files | ✅ Done | Moderation like the other listings |
 | Categories (2 levels, bilingual), tags | ✅ Done | Tags are not translated |
@@ -66,5 +66,5 @@ From [domain-rules.md §57](../02-architecture/domain-rules.md).
 | # | What | Size | Depends on |
 |---|---|---|---|
 | 1 | Stripe test mode: payment intents, webhooks, `payments` table, idempotency | L | — |
-| 2 | Google sign-in, e-mail verification | S | — |
+| 2 | Google sign-in | S | — |
 | 3 | Branded e-mail templates; notify administrators about review queues | S | — |

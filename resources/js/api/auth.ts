@@ -1,5 +1,5 @@
 import { ensureCsrfCookie, http } from './http';
-import type { LoginPayload, RegisterPayload, ResetPasswordPayload, User, Wrapped } from '@/types/user';
+import type { LoginPayload, RegisterPayload, ResetPasswordPayload, User, VerifyEmailPayload, Wrapped } from '@/types/user';
 
 export const authApi = {
     async login(payload: LoginPayload): Promise<User> {
@@ -24,6 +24,11 @@ export const authApi = {
     async resetPassword(payload: ResetPasswordPayload): Promise<void> {
         await ensureCsrfCookie();
         await http.post('/reset-password', payload);
+    },
+
+    async verifyEmail(payload: VerifyEmailPayload): Promise<void> {
+        await ensureCsrfCookie();
+        await http.post('/verify-email', payload);
     },
 
     async me(): Promise<User> {

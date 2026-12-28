@@ -73,6 +73,9 @@ class AppServiceProvider extends ServiceProvider
         // Guessing reset tokens
         RateLimiter::for('reset-password', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
 
+        // Confirming an address by the link from the e-mail
+        RateLimiter::for('verify-email', fn (Request $request) => Limit::perMinute(20)->by($request->ip()));
+
         // Things other people see or are notified about: posts, comments, reviews, follows
         RateLimiter::for('social', fn (Request $request) => Limit::perMinute(20)->by($request->user()?->uuid ?: $request->ip()));
 

@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import AppLogo from '@/components/layout/AppLogo.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
+import EmailVerificationNotice from '@/components/auth/EmailVerificationNotice.vue';
 import NotificationBell from '@/components/notifications/NotificationBell.vue';
 import OrnamentBand from '@/components/ornament/OrnamentBand.vue';
 import { accountNav, ROLE_LABELS } from '@/config/accountNav';
@@ -113,6 +114,7 @@ async function logout() {
             </header>
 
             <main id="main" class="flex-1 px-6 py-10 md:px-10">
+                <EmailVerificationNotice />
                 <RouterView />
             </main>
         </div>

@@ -141,6 +141,7 @@ Every menu item now leads to a real page. The `/account/soon/:section` placehold
 | `/account/settings` | everyone | name, e-mail (changing it needs the current password), password change, role and studio status |
 | `/account/admin/users` | admin | search, role and access filters, block with a reason, unblock, make admin / remove admin |
 
+- Until the e-mail is confirmed, every account page shows a reminder with a button that sends the link (`components/auth/EmailVerificationNotice.vue`). The link opens `/verify-email`, which works for guests too.
 - Changing the password ends all other sessions and revokes API tokens.
 - Blocking sets `users.status = blocked`. Sessions and tokens are deleted at once, login returns "account blocked", and `EnsureAccountIsActive` answers `403 account_blocked` to older credentials.
 - Limits: no actions on yourself; at least one active administrator must remain; the maker role is not changed here (buyer ⇄ admin only).

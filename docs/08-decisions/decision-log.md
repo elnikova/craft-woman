@@ -7,6 +7,15 @@ Add an entry whenever a pull request settles an open question or departs from a 
 
 ---
 
+## 2026-12-28 — E-mail verification
+
+| Question | Decision |
+|---|---|
+| What needs a confirmed address? | Only sending a maker profile for review (`MakerProfileService::submitForReview`). Signing in and buying don't, so no customer is lost to a missing e-mail |
+| Existing accounts | They have to confirm too: they see the reminder in the account and request the link there. Profiles already approved or in review are not affected, and neither are they when the address changes later |
+| The link | Signed and not stored (`App\Support\EmailVerificationLink`): user, address and expiry, 24 hours. Changing the address makes older links useless. It works without signing in, because it is often opened on another device |
+| Limit | 5 e-mails an hour per account, shared by registration, address changes and "send again", because the address may belong to someone else. Over the limit an address change is refused with a 429 and nothing is saved |
+
 ## 2026-12-26 — E-mails in lower case
 
 | Question | Decision |

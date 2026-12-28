@@ -353,6 +353,12 @@ export const router = createRouter({
                     component: () => import('@/pages/auth/ResetPasswordPage.vue'),
                 },
                 {
+                    // Not guestOnly: the link is opened both signed in and on other devices
+                    path: 'verify-email',
+                    name: 'verify-email',
+                    component: () => import('@/pages/auth/VerifyEmailPage.vue'),
+                },
+                {
                     path: ':pathMatch(.*)*',
                     name: 'not-found',
                     component: () => import('@/pages/NotFoundPage.vue'),

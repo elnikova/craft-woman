@@ -108,6 +108,8 @@ Only an approved Maker may publish seller-owned content.
 
 A rejected Maker may submit updated information for another review.
 
+Decision (2026-12-28): a profile can be sent for review only from an account with a confirmed e-mail address.
+
 A suspended Maker must not be able to perform restricted seller operations while suspended.
 
 Existing customer purchases and historical orders must remain auditable even if a Maker is later suspended.

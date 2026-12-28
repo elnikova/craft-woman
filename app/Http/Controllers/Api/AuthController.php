@@ -10,6 +10,7 @@ use App\Http\Requests\Auth\GoogleRedirectRequest;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
+use App\Http\Requests\Auth\VerifyEmailRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use App\Support\EmailAddress;
@@ -33,7 +34,7 @@ use function Illuminate\Support\defer;
 
 class AuthController extends Controller
 {
-    public function register(RegisterRequest $request, MakerProfileService $makers): UserResource
+    public function register(RegisterRequest $request, MakerProfileService $makers, AccountService $accounts): UserResource
     {
         $validated = $request->validated();
 
@@ -49,6 +50,9 @@ class AuthController extends Controller
         if ($user->role === Role::Master) {
             $makers->createDraft($user, new MakerProfileData(displayName: $user->name));
         }
+
+        // The account exists already: a mail or queue failure is logged, and the link can be requested in the account
+        rescue(fn () => $accounts->sendVerification($user));
 
         Auth::login($user);
         $this->regenerateSession($request);
@@ -95,6 +99,18 @@ class AuthController extends Controller
         }
 
         return response()->json(['message' => __('passwords.reset')]);
+    }
+
+    /** Works without signing in: the link is often opened on another device. */
+    public function verifyEmail(VerifyEmailRequest $request, AccountService $accounts): JsonResponse
+    {
+        $link = $request->validated();
+
+        if (! $accounts->verifyEmail($link['user'], (int) $link['expires'], $link['signature'])) {
+            throw ValidationException::withMessages(['signature' => __('auth.verify_link')]);
+        }
+
+        return response()->json(['message' => __('auth.verified')]);
     }
 
     public function logout(Request $request): JsonResponse

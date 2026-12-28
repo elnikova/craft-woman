@@ -46,6 +46,7 @@ return [
         ],
     ],
     'account' => [
+        'email_not_verified' => 'Confirm your e-mail address first: open the link in our e-mail, or request a new one in your account.',
         'not_on_yourself' => 'You cannot block yourself or change your own role.',
         'last_admin' => 'The platform must keep at least one active administrator.',
         'maker_role' => 'The maker role is managed through the maker profile.',

@@ -27,6 +27,7 @@
         "register": "Sign up",
         "forgot-password": "Password reset",
         "reset-password": "New password",
+        "verify-email": "Confirm your e-mail",
         "not-found": "Page not found",
         "courses": "Courses",
         "course": "Course",
@@ -439,6 +440,21 @@
         "linkInvalid": "The password link is invalid, has already been used or has expired. Request a new one.",
         "linkIncomplete": "Part of the link is missing — it may have been copied incompletely, or the page was refreshed. Open the link from the e-mail again or request a new one.",
         "requestNewLink": "Request a new link"
+    },
+    "verifyEmail": {
+        "noticeTitle": "Confirm your e-mail",
+        "noticeText": "To confirm {email}, open the link in our e-mail. If you don’t have it, check your spam folder or send a new one.",
+        "noticeStudio": "Until then you can’t send your studio profile for review.",
+        "resend": "Send the e-mail",
+        "sent": "E-mail sent. The link works for 24 hours.",
+        "checkingTitle": "Confirming your e-mail",
+        "checking": "Checking the link…",
+        "doneTitle": "E-mail confirmed",
+        "done": "Thank you! Important messages will now reach you.",
+        "failedTitle": "We couldn’t check the link",
+        "invalid": "This link is invalid or has expired. You can send a new one from your account.",
+        "retry": "Try again",
+        "toAccount": "Go to your account"
     },
     "accountHome": {
         "greeting": "Welcome, {name}",

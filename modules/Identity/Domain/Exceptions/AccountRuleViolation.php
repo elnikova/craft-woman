@@ -28,6 +28,11 @@ final class AccountRuleViolation extends DomainException
         return new self('Maker accounts keep the maker role; their access is managed through the maker profile.', 'account.maker_role');
     }
 
+    public static function emailNotVerified(): self
+    {
+        return new self('The e-mail address must be confirmed first.', 'account.email_not_verified');
+    }
+
     public static function alreadyInState(string $status): self
     {
         return new self("The account is already {$status}.", 'account.already', ['status' => 'account_'.$status]);

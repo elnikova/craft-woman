@@ -19,6 +19,7 @@ class AdminUserSeeder extends Seeder
             User::create([
                 'name' => 'Administrator',
                 'email' => 'admin@craftwoman.local',
+                'email_verified_at' => now(),
                 'password' => Hash::make('admin123'),
                 'role' => Role::Admin,
                 'gender' => 'female',

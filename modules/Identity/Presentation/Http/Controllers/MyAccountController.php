@@ -36,6 +36,15 @@ class MyAccountController extends Controller
         return UserResource::make($this->accounts->updateProfile($user, $data)->load('makerProfile'));
     }
 
+    /** Sends the confirmation link again. The user comes back too: the address may be confirmed already. */
+    public function sendVerification(Request $request): UserResource
+    {
+        $user = $request->user();
+        $this->accounts->sendVerification($user);
+
+        return UserResource::make($user->load('makerProfile'));
+    }
+
     public function password(Request $request): JsonResponse
     {
         $data = $request->validate([

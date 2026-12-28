@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Identity\Application\DTOs\MakerProfileData;
+use Modules\Identity\Domain\Exceptions\AccountRuleViolation;
 use Modules\Identity\Domain\Exceptions\MakerProfileAlreadyExists;
 use Modules\Identity\Domain\Exceptions\MakerProfileNotEditable;
 use Modules\Identity\Domain\MakerStatus;
@@ -67,8 +68,13 @@ final class MakerProfileService
         return $profile ? $this->update($profile, $data) : $this->createDraft($user, $data);
     }
 
+    /** Needs a confirmed e-mail: the review result and order notifications go there. */
     public function submitForReview(MakerProfile $profile): MakerProfile
     {
+        if ($profile->user?->hasVerifiedEmail() !== true) {
+            throw AccountRuleViolation::emailNotVerified();
+        }
+
         return $this->transition($profile, MakerStatus::PendingReview, note: null);
     }
 

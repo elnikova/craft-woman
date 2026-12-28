@@ -16,6 +16,8 @@ Route::get('/makers/{slug}', [MakerController::class, 'show'])->name('makers.sho
 Route::middleware('auth:sanctum')->group(function () {
     Route::patch('/me/account', [MyAccountController::class, 'update'])->middleware('throttle:10,1')->name('me.account.update');
     Route::put('/me/password', [MyAccountController::class, 'password'])->middleware('throttle:6,1')->name('me.password.update');
+    // The limit is in AccountService: changing the address sends the same e-mail
+    Route::post('/me/email-verification', [MyAccountController::class, 'sendVerification'])->name('me.email-verification.send');
 
     Route::prefix('admin/users')->name('admin.users.')->middleware('can:manage-users')->group(function () {
         Route::get('/', [UserController::class, 'index'])->name('index');

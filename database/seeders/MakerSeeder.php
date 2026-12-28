@@ -41,6 +41,7 @@ class MakerSeeder extends Seeder
             $user = User::create([
                 'name' => $name,
                 'email' => $email,
+                'email_verified_at' => now(),
                 'password' => Hash::make('password'),
                 'role' => Role::Master,
             ]);
